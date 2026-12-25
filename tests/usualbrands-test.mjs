@@ -52,6 +52,8 @@ await clear('food-log-profile-test', 'entries')
 await put('food-log-profile-test', 'entries', month)
 const BASE = {
   id: 'main', calories: 2000, protein: 150, carbs: 200, fat: 60,
+  // Always breakfast, whatever the time: bread and Fage are often eaten together then, and my usual brands must still win.
+  mealStarts: { breakfast: '00:00', lunch: '11:00', dinner: '17:00' }, mealEnds: { breakfast: '00:00', lunch: '15:00', dinner: '21:00' },
   // What I had before: white bread (so bread changes) and eggs (so eggs stays the same).
   usualBrands: [
     { key: 'bread', label: 'Bread', foodId: 'f-white', food: 'White sandwich bread', grams: 56, amount: '2 slices' },

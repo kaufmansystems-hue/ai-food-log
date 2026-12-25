@@ -498,7 +498,9 @@ export async function send(text: string, photo?: { upload: UploadImage; preview:
         if (same && keeps(same)) return [{ ...same }]
         const before = beforeRows.find((b) => b.name.toLowerCase() === item.name.toLowerCase())
         const pair = pairs.get(i)
-        if (pair && !refused(item.name, pair)) return [rowWithFood(item, pair, tagsFor(pair), words, before, !!photo)]
+        // A usual brand I saved wins over a guess from what I often eat together.
+        const brand = pair && (await usualBrandFood(item.name, words || undefined).catch(() => undefined))
+        if (pair && !brand && !refused(item.name, pair)) return [rowWithFood(item, pair, tagsFor(pair), words, before, !!photo)]
         return rowsFor(item, words, before, !!photo)
       }),
     )
