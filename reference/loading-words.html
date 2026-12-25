@@ -1,0 +1,256 @@
+<title>Fuel Log Loading Words</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a column of Fuel Log loading cards, one per transition style, each showing the live effect. Single light theme, matching the app. */
+:root {
+  --page: #f7f6f2;
+  --card: #ffffff;
+  --brand: #386d57;
+  --soft: #e8efe8;
+  --line: #e6e9e2;
+  --ink: #252c29;
+  --muted: #6b736d;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--muted); max-width: 60ch; line-height: 1.5; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgb(37 44 41 / .04), 0 6px 18px rgb(37 44 41 / .04);
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.name { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+.tag { font-size: 12px; font-weight: 700; color: var(--brand); background: var(--soft); border-radius: 999px; padding: 3px 10px; }
+.desc { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+.stage {
+  background: var(--page);
+  border-radius: 14px;
+  height: 64px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  overflow: hidden;
+}
+.spin {
+  width: 20px; height: 20px; flex: none; border-radius: 50%;
+  border: 2.5px solid var(--soft); border-top-color: var(--brand);
+  animation: spin .9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.word { position: relative; height: 28px; min-width: 0; font-size: 19px; font-weight: 700; color: var(--ink); display: flex; align-items: center; }
+.word .w { white-space: nowrap; display: inline-block; }
+.dots::after { content: "…"; color: var(--brand); }
+
+/* 1 Fade and rise */
+.fade .w { animation: fadeIn .45s ease both; }
+.fade .w.out { animation: fadeOut .3s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeOut { to { opacity: 0; transform: translateY(-8px); } }
+
+/* 2 Slot roll */
+.slot { overflow: hidden; }
+.slot .w { animation: rollIn .5s cubic-bezier(.2,.9,.3,1.2) both; }
+.slot .w.out { animation: rollOut .35s ease-in both; }
+@keyframes rollIn { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes rollOut { to { transform: translateY(-110%); } }
+
+/* 3 Soft blur */
+.blur .w { animation: blurIn .6s ease both; }
+.blur .w.out { animation: blurOut .4s ease both; }
+@keyframes blurIn { from { opacity: 0; filter: blur(8px); transform: scale(.96); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes blurOut { to { opacity: 0; filter: blur(8px); transform: scale(1.04); } }
+
+/* 4 Typewriter */
+.caret { display: inline-block; width: 2px; height: 22px; background: var(--brand); margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 5 Letter cascade */
+.cascade .ch { display: inline-block; animation: dropIn .4s cubic-bezier(.2,.9,.3,1.3) both; }
+.cascade .w.out .ch { animation: dropOut .25s ease-in both; }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes dropOut { to { opacity: 0; transform: translateY(12px); } }
+
+/* 6 Scramble: letters handled in script */
+.scramble .w { font-variant-numeric: tabular-nums; }
+.scramble .settled { color: var(--ink); }
+.scramble .pending { color: var(--brand); opacity: .55; }
+
+.pick { margin-top: 4px; padding: 14px 18px; border-radius: 16px; background: var(--soft); color: var(--ink); line-height: 1.55; font-size: 14px; }
+.pick strong { color: var(--brand); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation-duration: 2.5s; }
+  .w, .ch { animation: none !important; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Fuel Log</span>
+    <h1>Loading words</h1>
+    <p class="sub">Six ways the words could change while the app loads. Each card is running live, picking random words from your list.</p>
+  </header>
+
+  <section class="card">
+    <div class="head"><h2 class="name">Fade and rise</h2><span class="tag">Calm</span></div>
+    <p class="desc">The word fades up from below, then drifts away. Quiet and smooth, closest to the app's current feel.</p>
+    <div class="stage"><span class="spin"></span><div class="word fade" data-style="fade"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2 class="name">Slot roll</h2><span class="tag">Playful</span></div>
+    <p class="desc">Words roll up like a slot machine or a departure board, with a tiny bounce as each one lands.</p>
+    <div class="stage"><span class="spin"></span><div class="word slot" data-style="slot"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2 class="name">Soft blur</h2><span class="tag">Dreamy</span></div>
+    <p class="desc">Each word comes into focus out of a blur, like a camera finding its subject.</p>
+    <div class="stage"><span class="spin"></span><div class="word blur" data-style="blur"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2 class="name">Typewriter</h2><span class="tag">Charming</span></div>
+    <p class="desc">The word types itself out letter by letter, waits, then backspaces before the next one.</p>
+    <div class="stage"><span class="spin"></span><div class="word type" data-style="type"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2 class="name">Letter cascade</h2><span class="tag">Lively</span></div>
+    <p class="desc">Letters drop in one after another, like sprinkles landing on a cake.</p>
+    <div class="stage"><span class="spin"></span><div class="word cascade" data-style="cascade"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2 class="name">Scramble</h2><span class="tag">Clever</span></div>
+    <p class="desc">Letters shuffle randomly, then settle into the word from left to right. Fits "Discombobulating" nicely.</p>
+    <div class="stage"><span class="spin"></span><div class="word scramble" data-style="scramble"></div></div>
+  </section>
+
+  <p class="pick"><strong>My pick:</strong> Slot roll or Letter cascade. Both feel fun without being noisy, and both stay readable when the word only shows for a second. Fade and rise is the safest if you want it calm.</p>
+</div>
+
+<script>
+const WORDS = [
+  "Simmering","Marinating","Whisking","Kneading","Sautéing","Caramelizing","Braising","Julienning",
+  "Proofing the dough","Folding in gently","Deglazing","Zesting","Plating","Taste-testing","Preheating",
+  "Weighing the oats","Counting sprinkles","Tallying macros","Measuring by the pinch","Consulting the spice rack",
+  "Sorting the peas","Peeling the carrots","Buttering the toast","Cracking the eggs",
+  "Discombobulating","Ruminating","Percolating","Cogitating","Contemplating carbs","Deliberating",
+  "Fermenting thoughts","Recalibrating","Harmonizing flavors","Noodling",
+  "Nibbling","Munching","Snacking on data","Bothering the broccoli","Negotiating with the avocado",
+  "Herding blueberries","Befriending the bagel","Waking up the yogurt","Asking the fridge politely","Tickling the turnips"
+];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function picker() {
+  let bag = [];
+  return () => {
+    if (!bag.length) bag = WORDS.slice().sort(() => Math.random() - 0.5);
+    return bag.pop();
+  };
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function span(text, cls) {
+  const s = document.createElement("span");
+  s.className = "w" + (cls ? " " + cls : "");
+  s.textContent = text;
+  return s;
+}
+
+async function runSwap(el, next) {
+  while (true) {
+    const w = span(next(), "dots");
+    el.replaceChildren(w);
+    await sleep(1900);
+    if (!reduce) { w.classList.add("out"); await sleep(380); }
+  }
+}
+
+async function runCascade(el, next) {
+  while (true) {
+    const word = next();
+    const w = span("", "dots");
+    [...word].forEach((c, i) => {
+      const ch = document.createElement("span");
+      ch.className = "ch";
+      ch.textContent = c === " " ? " " : c;
+      ch.style.animationDelay = (i * 35) + "ms";
+      w.appendChild(ch);
+    });
+    el.replaceChildren(w);
+    await sleep(1900 + word.length * 35);
+    if (!reduce) {
+      [...w.children].forEach((ch, i) => (ch.style.animationDelay = (i * 15) + "ms"));
+      w.classList.add("out");
+      await sleep(300 + word.length * 15);
+    }
+  }
+}
+
+async function runType(el, next) {
+  const w = span("");
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  el.replaceChildren(w, caret);
+  while (true) {
+    const word = next() + "…";
+    if (reduce) { w.textContent = word; await sleep(2200); continue; }
+    for (let i = 1; i <= word.length; i++) { w.textContent = word.slice(0, i); await sleep(55); }
+    await sleep(1300);
+    for (let i = word.length; i >= 0; i--) { w.textContent = word.slice(0, i); await sleep(25); }
+    await sleep(200);
+  }
+}
+
+async function runScramble(el, next) {
+  const POOL = "abcdefghijklmnopqrstuvwxyz";
+  while (true) {
+    const word = next();
+    const w = span("");
+    el.replaceChildren(w);
+    if (reduce) { w.textContent = word + "…"; await sleep(2200); continue; }
+    const steps = 18;
+    for (let s = 0; s <= steps; s++) {
+      const fixed = Math.floor((s / steps) * word.length);
+      w.replaceChildren();
+      const a = document.createElement("span"); a.className = "settled"; a.textContent = word.slice(0, fixed);
+      const b = document.createElement("span"); b.className = "pending";
+      b.textContent = [...word.slice(fixed)].map((c) => (c === " " ? " " : POOL[Math.floor(Math.random() * 26)])).join("");
+      w.append(a, b);
+      await sleep(45);
+    }
+    w.textContent = word + "…";
+    await sleep(1700);
+  }
+}
+
+document.querySelectorAll(".word").forEach((el) => {
+  const next = picker();
+  const style = el.dataset.style;
+  if (style === "type") runType(el, next);
+  else if (style === "cascade") runCascade(el, next);
+  else if (style === "scramble") runScramble(el, next);
+  else runSwap(el, next);
+});
+</script>

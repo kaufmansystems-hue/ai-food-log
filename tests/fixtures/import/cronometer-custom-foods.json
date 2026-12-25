@@ -1,0 +1,130 @@
+{
+  "about": "Made-up custom foods for the import test. Numbers are per the serving shown.",
+  "foods": [
+    {
+      "name": "Acme whey - unflavored",
+      "serving": "2 scoops",
+      "servingGrams": 30,
+      "calories": 120,
+      "protein": 24,
+      "netCarbs": 3,
+      "fat": 1.5
+    },
+    {
+      "name": "Greenfield Frozen Butternut Squash",
+      "serving": "1/2 cup",
+      "servingGrams": 80,
+      "calories": 40,
+      "protein": 0,
+      "netCarbs": 9,
+      "fat": 0,
+      "approx": [
+        "protein",
+        "netCarbs"
+      ]
+    },
+    {
+      "name": "Bella, Marinara Pasta Sauce (Basil)",
+      "serving": "1/2 cup",
+      "servingGrams": 120,
+      "calories": 60,
+      "protein": 2,
+      "netCarbs": 9,
+      "fat": 1
+    },
+    {
+      "name": "Lakeland 1% Low Fat Cottage Cheese",
+      "serving": "1/2 cup",
+      "servingGrams": 110,
+      "calories": 90,
+      "protein": 12,
+      "netCarbs": 4,
+      "fat": 1.5,
+      "approx": [
+        "protein",
+        "netCarbs"
+      ]
+    },
+    {
+      "name": "Oakwood, Turkey Breast Slices (Smoked)",
+      "serving": "4 slices",
+      "servingGrams": 60,
+      "calories": 70,
+      "protein": 13,
+      "netCarbs": 1,
+      "fat": 1
+    },
+    {
+      "name": "Bakers Row Whole Wheat Bread",
+      "serving": "1 slice",
+      "servingGrams": 30,
+      "calories": 75,
+      "protein": 3,
+      "netCarbs": 13,
+      "fat": 1,
+      "note": "Called 'Bakersrow, Whole Wheat Bread' in the diary history. Same food."
+    },
+    {
+      "name": "Pickle Pete's, House Dill Gherkins (Dill)",
+      "serving": "1 oz (3 pieces)",
+      "servingGrams": 28,
+      "calories": 5,
+      "protein": null,
+      "netCarbs": 1,
+      "fat": 0
+    },
+    {
+      "name": "Meadow whipped butter",
+      "serving": "1 tbsp",
+      "servingGrams": 10,
+      "calories": 70,
+      "protein": 0,
+      "netCarbs": 0,
+      "fat": 8
+    },
+    {
+      "name": "Bella, Pesto (Basil)",
+      "serving": "1/4 cup",
+      "servingGrams": 60,
+      "calories": 300,
+      "protein": 5,
+      "netCarbs": 5,
+      "fat": 28,
+      "approx": [
+        "protein",
+        "netCarbs"
+      ]
+    },
+    {
+      "name": "Greenfield Seasoned French Fried Potatoes (Crispy)",
+      "serving": "15 pieces",
+      "servingGrams": 85,
+      "calories": 150,
+      "protein": 2,
+      "netCarbs": 21,
+      "fat": 6,
+      "note": "Called 'Greenfields, Seasoned French Fried Potatoes (Crispy)' in the diary history. Same food."
+    },
+    {
+      "name": "Goldbee, Hot Honey (Hot)",
+      "serving": "1 tbsp",
+      "servingGrams": 20,
+      "calories": 65,
+      "protein": 0,
+      "netCarbs": 16,
+      "fat": 0,
+      "approx": [
+        "netCarbs"
+      ]
+    },
+    {
+      "name": "Leafy, Dressing (Thai Peanut)",
+      "serving": "1 tbsp",
+      "servingGrams": 15,
+      "calories": 50,
+      "protein": 0,
+      "netCarbs": 4,
+      "fat": 3.5
+    }
+  ]
+}

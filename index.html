@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
+    <title>AI Food Log</title>
+    <!-- The app's opening screen carries on from Android's own one, so the ring pulses until the app is ready. -->
+    <style>
+      #boot { display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; background: #386d57; transition: opacity 0.25s; }
+      html.in-app #boot { display: flex; }
+      #boot svg { width: 288px; height: 288px; animation: boot-pulse 1.6s ease-in-out infinite; }
+      @keyframes boot-pulse { 50% { transform: scale(0.94); opacity: 0.8; } }
+      @media (prefers-reduced-motion: reduce) { #boot svg { animation: none; } }
+    </style>
+    <script>
+      if (window.androidBridge) document.documentElement.classList.add('in-app')
+    </script>
+  </head>
+  <body>
+    <div id="boot">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <circle cx="54" cy="54" r="21" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="35 9" transform="rotate(-80 54 54)" />
+        <circle cx="54" cy="54" r="5" fill="#e8efe8" />
+      </svg>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

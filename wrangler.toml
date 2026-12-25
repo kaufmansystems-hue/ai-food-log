@@ -1,0 +1,9 @@
+# The website (Cloudflare Pages). The Worker's own settings are in worker/wrangler.toml.
+name = "ai-food-log"
+compatibility_date = "2026-11-05"
+pages_build_output_dir = "dist"
+
+# Lets functions/api hand requests to the Worker without its address.
+[[services]]
+binding = "WORKER"
+service = "ai-food-log-worker"

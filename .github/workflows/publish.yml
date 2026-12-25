@@ -1,0 +1,84 @@
+# A push to main by the owner of this project publishes the Worker, the website and the quiet app update.
+# Nothing here ever runs for a pull request. The tests are run on the owner's computer before pushing (npm test).
+# The logs of a public project can be read by anyone, so Cloudflare's own output is never printed or kept.
+# Needs three secrets, in the environment called "production":
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and D1_DATABASE_ID. The app signing key is never used here.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  publish:
+    # Only the account that owns this project, and never a copy (fork) of it.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      # Each action is pinned to one exact version, so nobody can swap it for another.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stop if a placeholder hasn't been filled in yet
+        run: |
+          if grep -rnE 'example\.workers\.dev|contact@example\.com' .env.production public/privacy.html || grep -qE '^0{64}' release/food-log.sha256; then
+            echo "A placeholder is still there, so nothing was published."
+            exit 1
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26
+      - run: npm ci
+      # Phones only take new screens with a newer version, and this number always goes up.
+      - name: Give this update a new version number
+        run: |
+          node -e "
+            const fs = require('fs')
+            const pkg = JSON.parse(fs.readFileSync('package.json'))
+            const [major, minor] = pkg.version.split('.')
+            pkg.version = [major, minor, process.env.GITHUB_RUN_NUMBER].join('.')
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2))
+            console.log('Publishing version', pkg.version)
+          "
+      # The app file isn't kept in this project. The one already on the website is used again, if it's exactly the expected one.
+      - name: Fetch the app file
+        run: |
+          curl -fsSL --retry 3 https://ai-food-log.pages.dev/app/food-log.apk -o release/food-log.apk
+          echo "$(cat release/food-log.sha256)  release/food-log.apk" | sha256sum --check --status || { echo "The app file isn't the expected one, so nothing was published."; exit 1; }
+      - name: Build the website and the quiet update
+        run: |
+          npm run build
+          npm run site:prepare
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$D1_DATABASE_ID" ]; then
+            echo "A secret is missing, so nothing was published."
+            exit 1
+          fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$D1_DATABASE_ID/" worker/wrangler.toml
+          quietly() {
+            local what="$1"; shift
+            if "$@" > /dev/null 2>&1; then echo "Done: $what"; else echo "Failed: $what. Run it on your own computer to see why."; exit 1; fi
+          }
+          quietly "database tables (this only adds what is missing)" npx wrangler d1 execute ai-food-log --remote --yes --file worker/schema.sql --config worker/wrangler.toml
+          quietly "Worker" npx wrangler deploy --config worker/wrangler.toml
+          quietly "website and quiet update" npx wrangler pages deploy dist --project-name ai-food-log --branch main --commit-dirty=true

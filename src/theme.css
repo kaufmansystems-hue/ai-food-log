@@ -1,0 +1,91 @@
+/*
+ * Food Log design tokens ("Slate & Teal" from Field Systems, with forest green as the accent): the single place for colors, sizes, radii and spacing.
+ * Tailwind turns each token into utilities, e.g. --color-brand -> bg-brand / text-brand,
+ * --spacing-page -> px-page, --radius-card -> rounded-card, --text-display -> text-display.
+ * The default Tailwind palette is switched off so only these colors can be used.
+ * (Keep the PWA colors in vite.config.ts, index.html and public/icon.svg in sync with page + brand.)
+ */
+@theme {
+  --color-*: initial;
+
+  /* Colors */
+  /* Light slate page; cards stay white. */
+  --color-page: #f8fafc;
+  --color-card: #ffffff;
+  /* Main buttons: forest green (the owner, 2026-12-11: no big dark navy or near-black buttons or cards). */
+  --color-brand: #2f6b4f;
+  --color-brand-strong: #24573f;
+  /* Light gray fill. */
+  --color-soft: #f1f5f9;
+  --color-line: #e2e8f0;
+  /* Outlines of second buttons. */
+  --color-edge: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-muted: #5b6b80;
+  /* The accent, for small highlights only: the tab you're on, progress bars and rings, switches, links,
+     and the box you're typing in. Forest green here; Slate & Teal uses teal #0f766e. */
+  --color-accent: #386d57;
+  --color-accent-soft: #e8efe8;
+  /* The accent on dark backgrounds, such as the line under the logo letters. */
+  --color-accent-bright: #7cc7a0;
+  /* The light green fasting card on Today and Fasting: background, main text, smaller text, empty ring, filled ring. */
+  --color-fast-bg: #e8f2ec;
+  --color-fast-ink: #1f4d38;
+  --color-fast-muted: #3e6b55;
+  --color-fast-ring: #b9d6c5;
+  --color-fast-fill: #2f6b4f;
+  /* My chat bubbles. */
+  --color-bubble: #dcebe1;
+  --color-warn: #8a5a2b;
+  --color-warn-soft: #fbefe1;
+  /* rows a chat correction just changed */
+  --color-highlight: #fff4c2;
+  --color-danger: #b3402f;
+  --color-danger-soft: #fae9e6;
+  --color-scrim: rgb(15 23 42 / 0.3);
+  /* food dots: Eat, Go easy, Skip */
+  --color-dot-eat: #386d57;
+  --color-dot-easy: #c2802a;
+  --color-dot-skip: #9b3b2e;
+
+  /* Charts on the Progress tab. The three macro colours pass the colour-blindness check (with labels and gaps). */
+  --color-chart-over: #d9826f;
+  /* Fasts that ended before their goal, such as overnight only. */
+  --color-chart-pale: #b9c7bd;
+  --color-chart-protein: #1d8559;
+  --color-chart-carbs: #c2802a;
+  --color-chart-fat: #4c79c4;
+
+  /* Type */
+  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1rem;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.5rem;
+  --text-stat: 1.5rem;
+  --text-stat--line-height: 1.75rem;
+  --text-hero: 2rem;
+  --text-hero--line-height: 2.25rem;
+  --text-display: 3.25rem;
+  --text-display--line-height: 1;
+
+  /* Corners */
+  --radius-control: 0.375rem;
+  --radius-card: 0.625rem;
+
+  /* Spacing */
+  /* Side spacing follows the real screen width: about 3.5% of it, never under 8px or over 16px. */
+  --spacing-page: clamp(0.5rem, 3.5vw, 1rem);
+  /* The widest the app's column gets on tablets (768px and up). Phones always use the whole width. */
+  --container-app: 45rem;
+  --spacing-section: 1.75rem;
+  --spacing-card: 1.125rem;
+  --spacing-control: 2.875rem;
+  --spacing-nav: 4.5rem;
+  --spacing-rail: 16.5rem;
+
+  /* Elevation */
+  --shadow-card: none;
+  --shadow-fab: none;
+  --shadow-toast: 0 4px 16px rgb(15 23 42 / 0.1);
+}

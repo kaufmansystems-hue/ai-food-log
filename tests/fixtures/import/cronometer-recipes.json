@@ -1,0 +1,327 @@
+{
+  "about": "Made-up recipes for the import test.",
+  "recipes": [
+    {
+      "name": "Berry Sauce",
+      "totalWeightGrams": 230,
+      "ingredients": [
+        {
+          "name": "Sunny Hill, Blueberries, Frozen",
+          "amount": "150 g",
+          "grams": 150,
+          "source": "CRDB"
+        },
+        {
+          "name": "Honey",
+          "amount": "35 g",
+          "grams": 35,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Maple Syrup",
+          "amount": "45 g",
+          "grams": 45,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Herb Turkey Roast",
+      "totalWeightGrams": 639,
+      "ingredients": [
+        {
+          "name": "Olive Oil",
+          "amount": "1 tbsp",
+          "grams": 14,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Farmhand, Lemon Juice, Bottle",
+          "amount": "25 g",
+          "grams": 25,
+          "source": "USDA"
+        },
+        {
+          "name": "Farmhand, Turkey Breast Tenderloin, Boneless Skinless",
+          "amount": "600 g",
+          "grams": 600,
+          "source": "CRDB"
+        }
+      ]
+    },
+    {
+      "name": "Garden Chicken Patties",
+      "totalWeightGrams": 530,
+      "ingredients": [
+        {
+          "name": "Farmhand, Seasoned Breadcrumbs",
+          "amount": "30 g",
+          "grams": 30,
+          "source": "FDC UPC"
+        },
+        {
+          "name": "Chicken, Ground, Raw",
+          "amount": "500 g",
+          "grams": 500,
+          "source": "USDA"
+        }
+      ]
+    },
+    {
+      "name": "Chocolate Banana Shake",
+      "totalWeightGrams": 138,
+      "ingredients": [
+        {
+          "name": "Cocoa Powder",
+          "amount": "20 g",
+          "grams": 20,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Bananas, Raw",
+          "amount": "1 medium",
+          "grams": 118,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Vanilla Extract",
+          "amount": "1 tsp",
+          "ml": 5,
+          "grams": null,
+          "source": "CRDB"
+        },
+        {
+          "name": "Dairyland, Whole Milk",
+          "amount": "8 fl oz",
+          "ml": 240,
+          "grams": null,
+          "source": "CRDB"
+        }
+      ]
+    },
+    {
+      "name": "Simple Pancakes",
+      "totalWeightGrams": 137.5,
+      "ingredients": [
+        {
+          "name": "Flour, White",
+          "amount": "1 cup",
+          "grams": 125,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Sugars, Granulated",
+          "amount": "1 tbsp",
+          "grams": 12.5,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Dairyland, Whole Milk",
+          "amount": "8 fl oz",
+          "ml": 240,
+          "grams": null,
+          "source": "CRDB"
+        }
+      ]
+    },
+    {
+      "name": "Rice and Peas",
+      "totalWeightGrams": 319,
+      "ingredients": [
+        {
+          "name": "Rice, White, Dry",
+          "amount": "1 cup",
+          "grams": 185,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Green Peas, Frozen",
+          "amount": "1 cup",
+          "grams": 134,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Tomato Pasta",
+      "totalWeightGrams": 614,
+      "ingredients": [
+        {
+          "name": "Pasta, Dry",
+          "amount": "200 g",
+          "grams": 200,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Tomatoes, Canned",
+          "amount": "400 g",
+          "grams": 400,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Olive Oil",
+          "amount": "1 tbsp",
+          "grams": 14,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Cucumber Salad",
+      "totalWeightGrams": 315,
+      "ingredients": [
+        {
+          "name": "Cucumber, Raw",
+          "amount": "300 g",
+          "grams": 300,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Vinegar, White",
+          "amount": "1 tbsp",
+          "grams": 15,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Roast Potatoes",
+      "totalWeightGrams": 828,
+      "ingredients": [
+        {
+          "name": "Potatoes, Raw",
+          "amount": "800 g",
+          "grams": 800,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Olive Oil",
+          "amount": "2 tbsp",
+          "grams": 28,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Trail Mix",
+      "totalWeightGrams": 150,
+      "ingredients": [
+        {
+          "name": "Raisins",
+          "amount": "60 g",
+          "grams": 60,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Peanuts, Dry Roasted",
+          "amount": "90 g",
+          "grams": 90,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Apple Crumble",
+      "totalWeightGrams": 620,
+      "ingredients": [
+        {
+          "name": "Apples, Raw",
+          "amount": "500 g",
+          "grams": 500,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Oats, Dry",
+          "amount": "80 g",
+          "grams": 80,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Butter, Unsalted",
+          "amount": "40 g",
+          "grams": 40,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Bean Dip",
+      "totalWeightGrams": 414,
+      "ingredients": [
+        {
+          "name": "Beans, White, Canned",
+          "amount": "400 g",
+          "grams": 400,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Olive Oil",
+          "amount": "1 tbsp",
+          "grams": 14,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Iced Tea",
+      "totalWeightGrams": 495,
+      "ingredients": [
+        {
+          "name": "Tea, Black, Brewed",
+          "amount": "2 cups",
+          "grams": 474,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Honey",
+          "amount": "1 tbsp",
+          "grams": 21,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Vegetable Soup",
+      "totalWeightGrams": 450,
+      "incomplete": true,
+      "note": "Made up as incomplete: some ingredients are missing.",
+      "ingredients": [
+        {
+          "name": "Carrots, Raw",
+          "amount": "200 g",
+          "grams": 200,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Celery, Raw",
+          "amount": "150 g",
+          "grams": 150,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Farmhand, Vegetable Broth",
+          "amount": "4 cups",
+          "ml": 960,
+          "grams": null,
+          "source": "FDC UPC"
+        }
+      ]
+    },
+    {
+      "name": "Sports Drink",
+      "totalWeightGrams": 0,
+      "incomplete": true,
+      "note": "Made up as incomplete: only one ingredient, with no grams.",
+      "ingredients": [
+        {
+          "name": "Farmhand, Light Grape Beverage",
+          "amount": "2 fl oz",
+          "ml": 59,
+          "grams": null,
+          "source": "FDC UPC"
+        }
+      ]
+    }
+  ],
+  "customFoodsNeeded": []
+}

@@ -1,0 +1,74 @@
+{
+  "about": "Made-up saved meals for the import test.",
+  "meals": [
+    {
+      "name": "Oatmeal Breakfast",
+      "items": [
+        {
+          "name": "Morning Mill, Protein Oats with Flax & Chia, Maple Almond",
+          "amount": "1 x 1/2 cup",
+          "grams": 50,
+          "source": "CRDB"
+        },
+        {
+          "name": "Hillside, Greek Creamy Blends, Plain, 2%",
+          "amount": "150 g",
+          "grams": 150,
+          "source": "CRDB"
+        }
+      ]
+    },
+    {
+      "name": "Egg Breakfast",
+      "items": [
+        {
+          "name": "Red Barn, Extra Large Eggs",
+          "amount": "3 eggs",
+          "grams": 168,
+          "source": "CRDB"
+        },
+        {
+          "name": "Bread, Pita, Whole-Wheat",
+          "amount": "1 pita, large (6-1/2\" dia)",
+          "grams": 64,
+          "source": "USDA"
+        },
+        {
+          "name": "Butter, Unsalted",
+          "amount": "5 g",
+          "grams": 5,
+          "source": "NCCDB"
+        }
+      ]
+    },
+    {
+      "name": "Tuna Plate",
+      "items": [
+        {
+          "name": "Seabright, Chunk Light Tuna in Water",
+          "amount": "140 g",
+          "grams": 140,
+          "source": "CRDB"
+        },
+        {
+          "name": "Garden Row, Classic Coleslaw",
+          "amount": "100 g",
+          "grams": 100,
+          "source": "CRDB"
+        },
+        {
+          "name": "Red Bell Peppers, Raw",
+          "amount": "1 medium",
+          "grams": 119,
+          "source": "NCCDB"
+        },
+        {
+          "name": "Leafy, Dressing (Thai Peanut)",
+          "amount": "1 Tbsp (15g)",
+          "grams": 15,
+          "source": "Custom"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import './theme.css';
+
+/* Computer layout only. The .desk mark comes from services/desktop.ts and is never set in the Android app. */
+@custom-variant desk (&:where(html.desk *));
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  color-scheme: light;
+}
+
+/* A computer gets a little more room at the page edges. */
+html.desk {
+  --spacing-page: 1.5rem;
+}
+
+body {
+  @apply bg-page font-sans text-ink antialiased;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Scroll bars: hidden everywhere. Scrolling still works with a finger, the mouse wheel and the keys. */
+* {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * Loading words (components/LoadingWords.tsx). Look and timing follow reference/loading-words.html,
+ * in the Quiet Canvas colors and font. The words and transitions live in services/loadingWords.ts.
+ */
+.lw {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+.lw-block {
+  width: 100%;
+  height: 64px;
+  border-radius: 10px;
+  background: var(--color-soft);
+}
+.lw-inline {
+  justify-content: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.lw-hidden .lw-spin,
+.lw-hidden .lw-word {
+  visibility: hidden;
+}
+/* What the wait is for, read out by screen readers only. */
+.lw-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lw-spin {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.lw-inline .lw-spin {
+  width: 16px;
+  height: 16px;
+}
+/* The Macro Ring: its three parts fill in turn, one second per turn. */
+.macro-ring circle {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.macro-ring-track {
+  stroke: var(--color-soft);
+}
+.macro-ring-part {
+  stroke: var(--color-accent);
+  stroke-dasharray: 0 263.9;
+  animation: macro-ring-fill 1s linear infinite;
+}
+.macro-ring-1 {
+  animation-delay: 0.33s;
+}
+.macro-ring-2 {
+  animation-delay: 0.66s;
+}
+@keyframes macro-ring-fill {
+  0% {
+    stroke-dasharray: 0 263.9;
+    opacity: 1;
+  }
+  33% {
+    stroke-dasharray: 70 193.9;
+    opacity: 1;
+  }
+  85% {
+    stroke-dasharray: 70 193.9;
+    opacity: 1;
+  }
+  100% {
+    stroke-dasharray: 70 193.9;
+    opacity: 0;
+  }
+}
+@keyframes macro-ring-still {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  33% {
+    opacity: 1;
+  }
+}
+.lw-word {
+  position: relative;
+  height: 28px;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.lw-inline .lw-word {
+  height: 20px;
+  font-size: 14px;
+}
+.lw-w {
+  white-space: nowrap;
+  display: inline-block;
+}
+.lw-dots::after {
+  content: '…';
+  color: var(--color-accent);
+}
+
+/* 1 Fade and rise */
+.lw-fade .lw-w { animation: lw-fade-in 0.45s ease both; }
+.lw-fade .lw-w.lw-out { animation: lw-fade-out 0.3s ease both; }
+@keyframes lw-fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes lw-fade-out { to { opacity: 0; transform: translateY(-8px); } }
+
+/* 2 Slot roll */
+.lw-slot .lw-w { animation: lw-roll-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.lw-slot .lw-w.lw-out { animation: lw-roll-out 0.35s ease-in both; }
+@keyframes lw-roll-in { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes lw-roll-out { to { transform: translateY(-110%); } }
+
+/* 3 Soft blur */
+.lw-blur .lw-w { animation: lw-blur-in 0.6s ease both; }
+.lw-blur .lw-w.lw-out { animation: lw-blur-out 0.4s ease both; }
+@keyframes lw-blur-in { from { opacity: 0; filter: blur(8px); transform: scale(0.96); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes lw-blur-out { to { opacity: 0; filter: blur(8px); transform: scale(1.04); } }
+
+/* 4 Typewriter */
+.lw-caret {
+  display: inline-block;
+  width: 2px;
+  height: 22px;
+  background: var(--color-accent);
+  margin-left: 2px;
+  animation: lw-blink 1s steps(1) infinite;
+}
+.lw-inline .lw-caret { height: 16px; }
+@keyframes lw-blink { 50% { opacity: 0; } }
+
+/* 5 Letter cascade */
+.lw-cascade .lw-ch { display: inline-block; animation: lw-drop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.lw-cascade .lw-w.lw-out .lw-ch { animation: lw-drop-out 0.25s ease-in both; }
+@keyframes lw-drop-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes lw-drop-out { to { opacity: 0; transform: translateY(12px); } }
+
+/* 6 Scramble: the letters are changed by the script */
+.lw-scramble .lw-w { font-variant-numeric: tabular-nums; }
+.lw-settled { color: var(--color-ink); }
+.lw-pending { color: var(--color-accent); opacity: 0.55; }
+
+/* Reduce motion: nothing moves. The ring stands still, its parts gently fading in turn, and words simply change. */
+@media (prefers-reduced-motion: reduce) {
+  .macro-ring-part {
+    stroke-dasharray: 70 193.9;
+    animation: macro-ring-still 1.8s ease-in-out infinite;
+  }
+  .macro-ring-1 {
+    animation-delay: 0.6s;
+  }
+  .macro-ring-2 {
+    animation-delay: 1.2s;
+  }
+  .lw-caret,
+  .lw-w,
+  .lw-ch {
+    animation: none !important;
+  }
+}
+
+/* Progress charts: bars grow up from the baseline, lines draw themselves, the ring fades in. */
+.chart-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chart-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes chart-grow {
+  from { transform: scaleY(0); }
+}
+.chart-draw {
+  stroke-dasharray: 1;
+  animation: chart-draw 0.9s ease-out both;
+}
+@keyframes chart-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.chart-ring {
+  animation: chart-fade 0.6s ease both;
+}
+@keyframes chart-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-grow,
+  .chart-draw,
+  .chart-ring {
+    animation: none !important;
+  }
+}
+
+/* Barcode scanner frame: the resting brackets breathe gently; with reduce motion they stay still. */
+.scan-breathe {
+  animation: scan-breathe 2.4s ease-in-out infinite alternate;
+}
+@keyframes scan-breathe {
+  from { transform: scale(0.97); opacity: 0.75; }
+  to { transform: scale(1.03); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-breathe { animation: none; }
+}
+.scan-frame {
+  filter: drop-shadow(0 0 1.5px rgb(37 44 41 / 0.45));
+}
+/* While Google's ML Kit scans, its camera picture is behind the app, so everything but the scanner is see-through. */
+html.mlkit-scanning,
+html.mlkit-scanning body,
+html.mlkit-scanning #root {
+  background: transparent !important;
+}
+html.mlkit-scanning body * {
+  visibility: hidden;
+}
+html.mlkit-scanning .scanner-root,
+html.mlkit-scanning .scanner-root * {
+  visibility: visible;
+}
+
+/* The chat's + menu slides up from the bottom. */
+@keyframes chat-more-up { from { transform: translateY(100%); } to { transform: none; } }
+.chat-more { animation: chat-more-up 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .chat-more { animation: none; } }

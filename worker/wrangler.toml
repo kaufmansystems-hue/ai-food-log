@@ -1,0 +1,34 @@
+name = "ai-food-log-worker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Non-secret config. Secrets (ANTHROPIC_API_KEY, USDA_API_KEY, APP_SECRET) go in .dev.vars or `wrangler secret put`.
+# https://localhost is where the Android app's screens load from, on the phone itself.
+# For trying the website on your own computer, add http://localhost:5173 in worker/.dev.vars instead (see .dev.vars.example).
+APP_ORIGIN = "https://ai-food-log.pages.dev,https://localhost"
+MODEL = "claude-sonnet-5-5"
+MOCK_AI = "false"
+# "closed": nobody can start a new family; people join with a join code or a coach's code. "open" lets them.
+NEW_FAMILIES = "closed"
+
+# Cloudflare's own AI, used only to turn voice recordings into words. It needs no key.
+[ai]
+binding = "AI"
+
+# The family database: profiles, devices and everything that syncs.
+[[d1_databases]]
+binding = "DB"
+database_name = "ai-food-log"
+# Filled in while publishing, from the D1_DATABASE_ID secret.
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Nightly backups at 2:10 am New York time. Two UTC times cover summer and winter; the Worker only runs at 2 am New York.
+[triggers]
+crons = ["10 6 * * *", "10 7 * * *"]
+
+# The backup bucket. Leave this off until the bucket "ai-food-log-backups" exists in Cloudflare, or publishing fails.
+# Until then, backups are kept in the database.
+# [[r2_buckets]]
+# binding = "BACKUPS"
+# bucket_name = "ai-food-log-backups"

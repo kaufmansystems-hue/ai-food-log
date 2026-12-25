@@ -1,0 +1,17 @@
+# Copy to worker/.dev.vars (git-ignored) for `npm run worker:dev`.
+# In production set these with `npx wrangler secret put NAME --config worker/wrangler.toml`.
+
+# Required: shared secret the app sends in the X-App-Secret header
+APP_SECRET=change-me-dev-only
+
+# true = every AI/food endpoint returns realistic fake data, no API keys needed
+MOCK_AI=true
+
+# Needed only when MOCK_AI is not true
+ANTHROPIC_API_KEY=
+USDA_API_KEY=
+
+# Optional overrides (defaults come from worker/wrangler.toml)
+# MODEL=claude-sonnet-5-5
+# The live Worker doesn't accept the test website on your computer, so allow it here.
+APP_ORIGIN=https://localhost,http://localhost:5173

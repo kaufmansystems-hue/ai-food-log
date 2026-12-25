@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Food Log</string>
+    <string name="title_activity_main">Food Log</string>
+    <string name="package_name">com.example.foodlog</string>
+    <string name="custom_url_scheme">com.example.foodlog</string>
+</resources>
