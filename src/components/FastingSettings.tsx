@@ -34,7 +34,7 @@ function Pick({ value, label, onClick }: { value: string; label: string; onClick
 function Choices<T extends string | number>({ title, value, options, onPick, onClose }: { title: string; value: T; options: { id: T; label: string }[]; onPick: (v: T) => void; onClose: () => void }) {
   return (
     <Sheet title={title} onClose={onClose}>
-      <ul className="divide-y divide-line" role="radiogroup" aria-label={title}>
+      <ul  role="radiogroup" aria-label={title}>
         {options.map((o) => (
           <li key={String(o.id)}>
             <button
@@ -69,8 +69,7 @@ export default function FastingSettings() {
 
   return (
     <Card className="px-card pt-card pb-2">
-      <h2 className="text-title font-extrabold tracking-tight">Fasting</h2>
-      <div className="divide-y divide-line">
+      <div >
         <Row title="Fasting mode" detail="Today leads with your fast and how often you eat. Calories move below.">
           <Switch on={s.mode} label="Fasting mode" onChange={(on) => void saveSettings({ fastingMode: on })} />
         </Row>
@@ -105,7 +104,7 @@ export default function FastingSettings() {
             ))}
             {adding === null && (
               <li>
-                <button onClick={() => setAdding('')} className="rounded-full border border-line px-3 py-1 text-sm font-bold text-brand">
+                <button onClick={() => setAdding('')} className="rounded-full bg-soft px-3 py-1 text-sm font-bold text-brand">
                   + Add
                 </button>
               </li>

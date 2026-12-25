@@ -47,7 +47,7 @@ const entries = () => ev(`new Promise((res)=>{const q=indexedDB.open('food-log-p
 const review = async (typed) => {
   await ev(`window.__said[${JSON.stringify(typed)}] = ${JSON.stringify(mockParseFood(typed))}`)
   await ev(`(()=>{const i=document.querySelector('input[placeholder="What did you eat?"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,${JSON.stringify(typed)});i.dispatchEvent(new Event('input',{bubbles:true}))})()`)
-  await wait(150); await click('Review food →'); await wait(1500)
+  await wait(150); await click('Check it'); await wait(1500)
 }
 const rows = () => ev(`[...document.querySelectorAll('main li, .fixed li')].map(l=>l.innerText.replace(/\\n+/g,' · ')).join(' || ')`)
 const logAll = async () => { await click('✓ Log all foods'); await wait(500) }

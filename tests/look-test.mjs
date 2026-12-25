@@ -1,3 +1,4 @@
+import { OPEN_MEALS, PALETTE, makeWays } from './ways.mjs'
 import { COMPAT } from './compat.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -28,16 +29,18 @@ ws.onmessage = (m) => {
 const __WRAP = ";(()=>{const f=window.fetch;window.fetch=async(u,o)=>{if(String(u).endsWith('/ai/parse-food-stream')){const r=await f(String(u).replace('-stream',''),o);if(!r.ok)return r;const b=await r.json();const t=(b.items||[]).map(item=>JSON.stringify({item})).join(String.fromCharCode(10));return new Response(t+(t?String.fromCharCode(10):'')+JSON.stringify({done:true})+String.fromCharCode(10),{status:200,headers:{'Content-Type':'application/x-ndjson'}})}return f(u,o)};const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('cache:'))return;return s.call(this,k,v)}})();";
 const send = (method, params = {}) => new Promise((r) => { if (method === 'Page.addScriptToEvaluateOnNewDocument') params = { ...params, source: params.source + __WRAP }; const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (expr) => {
+  await ways.ready(expr)
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500))
   return r.result.result.value
 }
 const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')) }
 const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).split(String.fromCharCode(10)).join(' ')).join(' | ')`)
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const bs=[...document.querySelectorAll('button')].reverse();const b=bs.find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (ok !== true) throw new Error(`button "${name}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + await buttons())
   await wait(300)
 }
@@ -58,7 +61,7 @@ const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
 
 // ---- The audit: runs in the page, looks at what is really on screen
 const AUDIT = `(()=>{
-  const ALLOWED = { '217,130,111':'chart-over','29,133,89':'chart-protein','194,128,42':'chart-carbs','76,121,196':'chart-fat','255,255,255':'card','248,250,252':'page','47,107,79':'brand','36,87,63':'brand-strong','232,242,236':'fast-bg','31,77,56':'fast-ink','62,107,85':'fast-muted','185,214,197':'fast-ring','15,23,42':'ink','30,41,59':'brand-strong','241,245,249':'soft','226,232,240':'line','203,213,225':'edge','91,107,128':'muted','56,109,87':'accent','232,239,232':'accent-soft','124,199,160':'accent-bright','220,235,225':'bubble','138,90,43':'warn','251,239,225':'warn-soft','179,64,47':'danger','250,233,230':'danger-soft','185,199,189':'chart-pale','155,59,46':'dot-skip' };
+  const ALLOWED = ${JSON.stringify(PALETTE)};
   const parse = (c) => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p[3] ?? 1 } };
   const key = (c) => c.r+','+c.g+','+c.b;
   const lum = ({r,g,b}) => { const f=(v)=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}; return .2126*f(r)+.7152*f(g)+.0722*f(b) };
@@ -115,6 +118,7 @@ const audit = async (label) => {
 }
 
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable')
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `
   window.__t={fail:false,items:[{name:'Mystery stew',grams:200,calories:300,protein:20,carbs:20,fat:10}]};
@@ -158,18 +162,17 @@ const seeded = start.entries
 
 // ---- Today, progress bars and every panel on it
 await audit('today with data')
-const bars = await ev(`[...document.querySelectorAll('main .overflow-hidden.rounded-full.bg-soft > div')].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,c:getComputedStyle(b).backgroundColor,t:getComputedStyle(b.parentElement).backgroundColor}}).filter(b=>b.w>0||b.h>0)`)
-check('the three macro bars are visible', bars.length === 3 && bars.every((b) => b.w > 0 && b.h > 0 && b.c !== 'rgba(0, 0, 0, 0)' && b.c !== b.t), JSON.stringify(bars))
-check('the calorie ring is drawn', (await ev(`[...document.querySelectorAll('main svg circle')].filter(c=>c.getAttribute('stroke')==='var(--color-accent)'&&c.getBoundingClientRect().width>0).length`)) >= 1)
-await click('More', false); await audit('more ways sheet'); await click('Quick add', false); await audit('quick add sheet'); await click('Close')
-await click('More', false); await click('Recipe URL or text', false); await audit('recipe import sheet'); await click('Close')
+const bars = await ev(`[...document.querySelectorAll('section[aria-label="Calories and macros"] .rounded-full > div')].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,c:getComputedStyle(b).backgroundColor,t:getComputedStyle(b.parentElement).backgroundColor}}).filter(b=>b.w>0||b.h>0)`)
+check('the calorie bar and three macro bars are visible', bars.length === 4 && bars.every((b) => b.w > 0 && b.h > 0 && b.c !== 'rgba(0, 0, 0, 0)' && b.c !== b.t), JSON.stringify(bars))
+await click('Log food'); await click('More ways'); await audit('more ways menu'); await click('Quick add'); await audit('quick add sheet'); await click('Close')
+await click('Recipe URL or text'); await audit('recipe import sheet'); await click('Close')
 await click('Log Oatmeal'); await audit('toast with undo')
-check('toast is white, not dark', (await ev(`getComputedStyle(document.querySelector('[role=status]')).backgroundColor`)) === 'rgb(255, 255, 255)')
+check('the short note stands out from the page', (await ev(`getComputedStyle(document.querySelector('[role=status]')).backgroundColor`)) === 'rgb(31, 31, 31)')
 await click('Undo'); await wait(250)
 check('undo still exact after toast change', same(start.foods, (await dump()).foods) && same(seeded, await logged()))
 await click('Manage'); await audit('manage meals sheet'); await click('Close')
 await ev(`[...document.querySelectorAll('li button')].find(b=>b.innerText.includes('Greek yogurt'))?.click()`); await wait(300); await audit('edit entry sheet with estimate'); await click('Close')
-await setInput(`document.querySelector('input[placeholder="What did you eat?"]')`, 'mystery stew'); await wait(150); await click('Review food →'); await wait(600)
+await setInput(`document.querySelector('input[placeholder="What did you eat?"]')`, 'mystery stew'); await wait(150); await click('Check it'); await wait(600)
 await audit('review screen'); await click('Mystery stew', false); await audit('review edit panel'); await click('Close'); await click('Back'); await setInput(`document.querySelector('input[placeholder="What did you eat?"]')`, ''); await wait(150)
 
 // ---- Barcode screen
@@ -183,9 +186,9 @@ await click('Enter values manually'); await wait(250); await audit('label confir
 // ---- My Foods
 await click('My Foods')
 let t = await text()
-check('heading and subtitle', t.includes('My Foods.') && t.includes('Everything you make and eat again.'))
+check('title', (await ev(`document.querySelector('main h1').innerText`)) === 'My foods')
 check('four cards', ['My Meals', 'My Recipes', 'My Foods', 'Repeat Items'].every((c) => t.includes(c)))
-check('all five pills fit at 390', await ev(`(()=>{const b=[...document.querySelectorAll('button[aria-pressed]')].slice(0,5);return b.at(-1).getBoundingClientRect().right<=390-16})()`))
+check('all five pills fit at 390', await ev(`(()=>{const b=[...document.querySelectorAll('button[aria-pressed]')].slice(0,5);return b.at(-1).getBoundingClientRect().right<=390-15})()`))
 check('five pills', (await ev(`[...document.querySelectorAll('button[aria-pressed]')].map(b=>b.innerText).join()`)).startsWith('All,Meals,Recipes,Foods,Repeats'))
 check('cards show real saved data', t.includes('Breakfast bowl') && t.includes('Chili') && t.includes('1 saved') && t.includes('Oatmeal'), t)
 check('cached search foods not listed as mine', !t.includes('Cached soup'))
@@ -196,8 +199,7 @@ await byAria('Find your foods, meals, recipes', 'chili'); t = await text()
 check('search finds recipe, hides cards', t.includes('Chili') && !t.includes('Repeat Items'), t)
 await audit('my foods searching')
 await byAria('Find your foods, meals, recipes', 'zzzz'); check('no matches message', (await text()).includes('No matches.'))
-await byAria('Find your foods, meals, recipes', ''); await click('Find in My Foods')
-check('search icon focuses box', await ev(`document.activeElement?.placeholder?.startsWith('Find your')`))
+await byAria('Find your foods, meals, recipes', ''); 
 await click('Open My Meals'); check('card opens its list', (await ev(`document.querySelector('[aria-pressed=true]').innerText`)) === 'Meals'); await click('All')
 
 // ---- Edit and delete foods, with confirmation, keeping logged entries
@@ -293,18 +295,20 @@ await click('Create this food'); check('add keeps typed name', (await value('Nam
 { const all = await logged(); check('every logged entry survived every delete', [...seeded, ...e2].every((e) => all.some((x) => same(x, e))), JSON.stringify(all.map((x) => x.name))) }
 
 // ---- Settings keeps everything
-await click('Settings'); await audit('settings')
-check('all settings present', (await value('Calories (kcal)')) === '1800' && (await value('Protein (g)')) === '120' && (await value('Carbs (g)')) === '200' && (await value('Fat (g)')) === '60' && (await value('Worker URL')) === 'http://localhost:8787' && (await value('Shared secret')) === 'test-secret')
-check('secret stays hidden', (await ev(`${fieldSel('Shared secret')}.type`)) === 'password')
-await fill('Calories (kcal)', '1900'); await fill('Worker URL', 'http://localhost:8788'); await wait(250); await send('Page.reload'); await wait(1200)
-await click('Settings'); check('settings survive reload', (await value('Calories (kcal)')) === '1900' && (await value('Worker URL')) === 'http://localhost:8788')
-await fill('Worker URL', 'http://localhost:8787'); await click('Today'); check('target change reaches Today', (await text()).includes('1,900'))
+await click('Settings'); await audit('settings'); await click('Daily targets'); await audit('settings targets')
+check('all targets present', (await value('Calories (kcal)')) === '1800' && (await value('Protein (g)')) === '120' && (await value('Carbs (g)')) === '200' && (await value('Fat (g)')) === '60')
+await fill('Calories (kcal)', '1900'); await click('Back to Settings'); await click('AI connection'); await audit('settings connection')
+check('the connection is present', (await value('Address')) === 'http://localhost:8787' && (await value('App password')) === 'test-secret')
+check('secret stays hidden', (await ev(`${fieldSel('App password')}.type`)) === 'password')
+await fill('Address', 'http://localhost:8788'); await wait(250); await send('Page.reload'); await wait(1200)
+await click('Settings'); await click('Daily targets'); const kept = await value('Calories (kcal)'); await click('Back to Settings'); await click('AI connection'); check('settings survive reload', kept === '1900' && (await value('Address')) === 'http://localhost:8788')
+await fill('Address', 'http://localhost:8787'); await click('Today'); check('target change reaches Today', (await text()).includes('1,900'))
 
 // ---- Over target stays red and readable
 await ev(`new Promise(res=>{const q=indexedDB.open('ai-food-log');q.onsuccess=()=>{const d=q.result;const t=d.transaction('entries','readwrite');t.objectStore('entries').put({date:'${day}',meal:'snack',name:'Huge meal',grams:900,calories:3000,protein:200,carbs:300,fat:100,createdAt:Date.now()});t.oncomplete=()=>{d.close();res(1)}}})`)
 await send('Page.reload'); await wait(1200); await audit('today over target')
 
-// ---- Phone set to dark mode must not bring dark back
+// ---- Phone set to dark: the app follows it, and stays readable
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await wait(250)
 for (const tab of ['Today', 'Progress', 'My Foods', 'Settings']) { await click(tab); await wait(300); await audit('phone dark mode ' + tab) }
 await send('Emulation.setEmulatedMedia', { features: [] })

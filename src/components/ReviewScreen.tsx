@@ -3,8 +3,8 @@ import { sizeCount } from '../services/sizes.ts'
 import type { ServingSize } from '../services/db.ts'
 import LoadingWords from './LoadingWords.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { Button, Card, DeskScrim, deskWindow } from './ui.tsx'
-import { ArrowLeftIcon, PencilIcon, PlusIcon } from './icons.tsx'
+import { Button, Card, DeskScrim, deskWindow, TopBar } from './ui.tsx'
+import { PencilIcon, PlusIcon } from './icons.tsx'
 import ReviewItemSheet from './ReviewItemSheet.tsx'
 import WhenPicker, { type When } from './WhenPicker.tsx'
 import { blankReviewItem, logReviewItems, withFood, withGrams, type ReviewItem } from '../services/review.ts'
@@ -37,10 +37,10 @@ function SizeSwitch({ item, onPick }: { item: ReviewItem; onPick: (size: Serving
   const choices = sizeChoices({ name: item.food?.name ?? item.aiName, servings: item.food?.servings }, item.size)
   if (!choices.length) return null
   return (
-    <div role="group" aria-label={`Size of ${item.name}`} className="-mt-1 flex flex-wrap gap-1.5 pb-3">
+    <div role="group" aria-label={`Size of ${item.name}`} className="-mt-1 flex flex-wrap gap-2 pb-3">
       {choices.map((s) => (
-        <button key={s.label} type="button" aria-pressed={s.label === item.size?.label} onClick={() => onPick(s)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.label === item.size?.label ? 'bg-brand text-card' : 'bg-soft text-brand'}`}>
-          {s.label.replace(/^1 /, '')} · {s.grams} g
+        <button key={s.label} type="button" aria-pressed={s.label === item.size?.label} onClick={() => onPick(s)} className={`h-11 rounded-full px-4 text-sm font-medium ${s.label === item.size?.label ? 'bg-accent-soft text-blue-ink' : 'bg-soft text-ink'}`}>
+          {s.label.replace(/^1 /, '')}, {s.grams} g
         </button>
       ))}
     </div>
@@ -55,7 +55,7 @@ function switchSize(item: ReviewItem, size: ServingSize): ReviewItem {
 }
 
 function Tag({ item }: { item: ReviewItem }) {
-  if (item.estimate) return <span className="rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-bold text-warn">AI estimate</span>
+  if (item.estimate) return <span className="rounded bg-warn-soft px-1.5 py-0.5 text-xs font-bold text-warn">AI estimate</span>
   return <span>{item.food ? 'Known food' : 'Your numbers'}</span>
 }
 
@@ -115,19 +115,14 @@ export default function ReviewScreen({ items, reading, photoUrl, cutShort, onIte
     <>
       <DeskScrim className="z-45" />
       <div
+        data-review
         className={`fixed inset-0 z-45 mx-auto md:max-w-app overflow-y-auto bg-page px-page text-ink ${deskWindow}`}
-        style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+        style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
       >
-        <header className="relative flex h-10 items-center justify-center">
-          <button onClick={onBack} aria-label="Back" className="absolute left-0 flex size-10 items-center justify-center rounded-control border border-edge bg-card text-ink">
-            <ArrowLeftIcon />
-          </button>
-          <p className="font-bold">Check and log</p>
-        </header>
-        <div className="mt-4 flex items-center gap-3">
-          {photoUrl && <img src={photoUrl} alt="Your meal photo" className="size-16 shrink-0 rounded-control object-cover" />}
-          <h1 className="text-hero font-extrabold tracking-tight">Does this look right?</h1>
+        <div className="-mx-page">
+          <TopBar title="Does this look right?" onBack={onBack} />
         </div>
+        {photoUrl && <img src={photoUrl} alt="Your meal photo" className="size-16 shrink-0 rounded-control object-cover" />}
         {photoUrl && items && <p className="mt-1 rounded-control bg-warn-soft px-3 py-2 text-sm text-warn">From your photo, so every food is an estimate. Check the amounts.</p>}
 
         {!items ? (
@@ -137,7 +132,7 @@ export default function ReviewScreen({ items, reading, photoUrl, cutShort, onIte
             <p className="mt-1 text-sm text-muted">Tap any food to correct it.</p>
             {list.length > 0 ? (
               <Card className="mt-4 px-card">
-                <ul className="divide-y divide-line">
+                <ul>
                   {list.map((item) => (
                     <li key={item.key}>
                       <button onClick={() => setEditing({ item, isNew: false })} className="flex w-full items-center gap-3 py-3 text-left">
@@ -147,11 +142,11 @@ export default function ReviewScreen({ items, reading, photoUrl, cutShort, onIte
                             <span className={item.grams > 0 ? '' : 'font-bold text-danger'}>
                               {item.grams <= 0 ? 'Add an amount' : item.typed ? typedText(item.typed, item.grams, item.size) : `${item.grams} g`}
                             </span>
-                            {item.typed && <span className="rounded bg-soft px-1.5 py-0.5 text-[11px] font-bold text-brand">Your amount</span>}
+                            {item.typed && <span className="rounded bg-soft px-1.5 py-0.5 text-xs font-bold text-brand">Your amount</span>}
                             <Tag item={item} />
                           </span>
                         </span>
-                        <span className="flex shrink-0 items-center gap-1.5 rounded-control border border-line px-3 py-2 text-sm font-bold tabular-nums">
+                        <span className="flex shrink-0 items-center gap-1.5 rounded-control bg-soft px-3 py-2 text-sm font-bold tabular-nums">
                           {item.macros.calories} kcal
                           <PencilIcon className="size-3.5 text-muted" />
                         </span>

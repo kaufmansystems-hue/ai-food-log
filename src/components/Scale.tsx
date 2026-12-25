@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Button, LinkButton, inputClass, labelClass } from './ui.tsx'
+import { Button, LinkButton, inputClass, labelClass, pillClass } from './ui.tsx'
 import { DEFAULT_SETTINGS, getSettings, saveSettings, type CoachSex, type Settings } from '../services/db.ts'
 import { BODY_MIN_AGE, bodyProfile, bodyStats, type BodyStats } from '../services/bodyStats.ts'
 import { inUnit } from '../services/coach.ts'
@@ -105,7 +105,7 @@ export function ScaleWeighIn({ unit, onSaved, onType, say }: { unit: Unit; onSav
         <Button className="w-full" onClick={() => setAttempt((a) => a + 1)}>
           Try again
         </Button>
-        <Button variant="outline" className="w-full" onClick={onType}>
+        <Button variant="soft" className="w-full" onClick={onType}>
           Type it in instead
         </Button>
       </div>
@@ -115,8 +115,8 @@ export function ScaleWeighIn({ unit, onSaved, onType, say }: { unit: Unit; onSav
   const apart = got && last ? got.kg - last.kg : 0
   return (
     <div className="space-y-3">
-      <div className="rounded-card bg-page p-5 text-center" aria-live="polite">
-        <p className="text-4xl font-extrabold tabular-nums" data-scale-weight>
+      <div className="rounded-card bg-soft p-5 text-center" aria-live="polite">
+        <p className="text-4xl font-medium tabular-nums" data-scale-weight>
           {kg ? inUnit(kg, unit).toFixed(1) : '–'} <span className="text-title">{unit}</span>
         </p>
         <p className="mt-2 text-sm text-muted">{got ? 'Check that this matches the scale.' : STEPS[step]}</p>
@@ -136,12 +136,12 @@ export function ScaleWeighIn({ unit, onSaved, onType, say }: { unit: Unit; onSav
           <Button className="w-full" disabled={saving} onClick={() => void save(got)}>
             Save to my log
           </Button>
-          <Button variant="outline" className="w-full" onClick={() => setAttempt((a) => a + 1)}>
+          <Button variant="soft" className="w-full" onClick={() => setAttempt((a) => a + 1)}>
             Weigh again
           </Button>
         </>
       ) : (
-        <Button variant="outline" className="w-full" onClick={onType}>
+        <Button variant="soft" className="w-full" onClick={onType}>
           Type it in instead
         </Button>
       )}
@@ -173,7 +173,7 @@ export function BodyPanel({ kg, ohms, unit, settings }: { kg: number; ohms: numb
     <div>
       <StatGrid s={s} unit={unit} />
       <p className="mt-2 text-xs text-muted">Estimates from a formula, not medical results. The trend over weeks matters more than one number.</p>
-      <LinkButton className="mt-1" onClick={() => setEditing(true)}>
+      <LinkButton className="mt-1 min-h-11" onClick={() => setEditing(true)}>
         Change my height, age or sex
       </LinkButton>
     </div>
@@ -198,9 +198,9 @@ export function StatGrid({ s, unit }: { s: BodyStats; unit: Unit }) {
   return (
     <dl aria-label="Body stats" className="grid grid-cols-2 gap-2">
       {rows.map(([label, value]) => (
-        <div key={label} className="rounded-control bg-page px-3 py-2">
+        <div key={label} className="rounded-control bg-soft px-3 py-2">
           <dt className="text-xs text-muted">{label}</dt>
-          <dd className="font-extrabold tabular-nums">{value}</dd>
+          <dd className="font-medium tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
@@ -226,8 +226,8 @@ function AboutMe({ settings, unit, onDone }: { settings: Settings; unit: Unit; o
     </label>
   )
   return (
-    <div className="space-y-3 rounded-card border border-line p-3">
-      <p className="text-sm font-bold">For body fat, muscle and the rest, fill this in once.</p>
+    <div className="space-y-3 rounded-card">
+      <p className="text-sm font-medium">For body fat, muscle and the rest, fill this in once.</p>
       <div className="flex gap-2">
         {unit === 'kg' ? (
           box('Height (cm)', cm, setCm)
@@ -241,13 +241,13 @@ function AboutMe({ settings, unit, onDone }: { settings: Settings; unit: Unit; o
       </div>
       <div role="group" aria-label="Sex" className="flex gap-2">
         {(['male', 'female'] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={sex === s} onClick={() => setSex(s)} className={`rounded-full border px-3.5 py-2 text-sm ${sex === s ? 'border-brand bg-soft font-bold' : 'border-line bg-card'}`}>
+          <button key={s} type="button" aria-pressed={sex === s} onClick={() => setSex(s)} className={pillClass(sex === s)}>
             {s === 'male' ? 'Male' : 'Female'}
           </button>
         ))}
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={athlete} onChange={(e) => setAthlete(e.target.checked)} className="size-4 accent-accent" />
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" checked={athlete} onChange={(e) => setAthlete(e.target.checked)} className="size-5 accent-accent" />
         I train hard most days (athlete)
       </label>
       <Button
@@ -263,9 +263,9 @@ function AboutMe({ settings, unit, onDone }: { settings: Settings; unit: Unit; o
   )
 }
 
-/** "20.7% body fat · BMI 25.8", for a line in a list. Empty when it can't be worked out. */
+/** "20.7% body fat, BMI 25.8", for a line in a list. Empty when it can't be worked out. */
 export function bodyLine(kg: number, ohms: number | undefined, settings: Settings): string {
   const p = bodyProfile(settings)
   const s = p && bodyStats(kg, ohms, p)
-  return s ? `${s.fat}% body fat · BMI ${s.bmi.toFixed(1)}` : ''
+  return s ? `${s.fat}% body fat, BMI ${s.bmi.toFixed(1)}` : ''
 }

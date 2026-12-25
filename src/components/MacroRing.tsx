@@ -19,15 +19,13 @@ export function MacroRing({ className = '' }: { className?: string }) {
   )
 }
 
-/** The app's logo: bold white "Fl" on a slate tile with a short green line under it. For sign-in screens and the side menu. */
+/** The app's logo: the macro ring in the main blue on pale blue. For sign-in screens and the side menu. */
 export function AppLogo({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={`shrink-0 ${className}`}>
-      <rect width="64" height="64" rx="14" fill="var(--color-ink)" />
-      <text x="32" y="38" textAnchor="middle" fill="var(--color-card)" fontFamily="var(--font-sans)" fontSize="27" fontWeight="700" letterSpacing="-0.5">
-        Fl
-      </text>
-      <rect x="22" y="45" width="20" height="4" rx="2" fill="var(--color-accent-bright)" />
+    <svg viewBox="0 0 160 160" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <rect width="160" height="160" rx="44" fill="var(--g-blue)" />
+      <circle cx="80" cy="80" r="42" fill="none" stroke="var(--g-main)" strokeWidth="14" strokeLinecap="round" strokeDasharray="70 18" transform="rotate(-80 80 80)" />
+      <circle cx="80" cy="80" r="10" fill="var(--g-blue-ink)" />
     </svg>
   )
 }

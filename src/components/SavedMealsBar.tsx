@@ -43,7 +43,7 @@ export default function SavedMealsBar({ date, onLogged, onMessage }: Props) {
 
       {managing && (
         <Sheet title="Saved meals" onClose={() => setManaging(false)}>
-          <ul className="divide-y divide-line">
+          <ul >
             {meals.map((m) => (
               <li key={m.id} className="py-3">
                 <div className="flex items-baseline justify-between">

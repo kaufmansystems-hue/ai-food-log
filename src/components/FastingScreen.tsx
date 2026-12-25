@@ -2,8 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import Sheet from './Sheet.tsx'
 import { Chip, FastRing, useNow } from './FastRing.tsx'
-import { Button, Card, LinkButton, ScreenHeader, inputClass, labelClass } from './ui.tsx'
-import { ChevronLeftIcon, ChevronRightIcon, DropIcon } from './icons.tsx'
+import { BigButton, Button, Card, LinkButton, MainAction, Round, TopBar, inputClass, labelClass, type Tone } from './ui.tsx'
+import MenuSheet from './MenuSheet.tsx'
+import { isDesktop } from '../services/desktop.ts'
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, CupIcon, InfoIcon, MoodIcon, MoonIcon, PencilIcon, StopIcon } from './icons.tsx'
 import { Toast, useToast } from './Toast.tsx'
 import {
   BreakSteps,
@@ -12,7 +14,6 @@ import {
   ElectrolytesPage,
   FastingTop,
   FatFastPage,
-  FeelingsCard,
   GuideList,
   PlansView,
   PreparePage,
@@ -101,7 +102,9 @@ export default function FastingScreen({ view, onView, onLog, onSearch }: Props) 
   const { toast, say, hide } = useToast()
   const [editing, setEditing] = useState<Fast | null>(null)
   const [feeling, setFeeling] = useState(false)
-  const [picked, setPicked] = useState<Feeling[]>([])
+  const [menu, setMenu] = useState(false)
+  /** Drinks and salt, opened from its row. */
+  const [drinks, setDrinks] = useState(false)
   /** The fast the guide's Break your fast page is for, kept while it ends. */
   const [breaking, setBreaking] = useState<string | undefined>()
   const onBreakPage = typeof view === 'object' && 'page' in view && view.page === 'break'
@@ -175,19 +178,18 @@ export default function FastingScreen({ view, onView, onLog, onSearch }: Props) 
         onFeel={() => setFeeling(true)}
         onEnd={() => void end(running)}
         onBreak={() => onView({ break: running.id! })}
-        say={say}
         fasts={fasts}
         onEditPast={setEditing}
         onPlanner={() => onView('planner')}
-        feelings={<FeelingsCard picked={picked} onPick={setPicked} onElectrolytes={() => onView({ page: 'during' })} onSave={() => setFeeling(true)} />}
+        onDrinks={() => setDrinks(true)}
       />
     ) : (
-      <NotFasting now={now} s={s} next={next} fasts={fasts} onPlanner={() => onView('planner')} onEditPast={setEditing} say={say} onStages={() => onView('stages')} />
+      <NotFasting now={now} s={s} next={next} fasts={fasts} onPlanner={() => onView('planner')} onEditPast={setEditing} say={say} onDrinks={() => setDrinks(true)} />
     )
 
   return (
     <div>
-      {section && <FastingTop section={section} plan={planLabel(s.plan)} onSection={(x) => onView(x === 'now' ? 'main' : x)} />}
+      {section && <FastingTop section={section} onMenu={() => setMenu(true)} onSection={(x) => onView(x === 'now' ? 'main' : x)} />}
       {body}
       {editing && (
         <EditFast
@@ -204,17 +206,32 @@ export default function FastingScreen({ view, onView, onLog, onSearch }: Props) 
           fast={running}
           now={now}
           s={s}
-          initial={picked}
           onClose={() => setFeeling(false)}
-          onSaved={() => {
-            setPicked([])
-            say('Saved how you feel')
-          }}
+          onSaved={() => say('Saved how you feel')}
           onElectrolytes={() => {
             setFeeling(false)
             onView({ page: 'during' })
           }}
           say={say}
+        />
+      )}
+      {drinks && (
+        <Sheet title="Drinks and salt" onClose={() => setDrinks(false)}>
+          <div className="space-y-3">
+            <DrinksCard s={s} say={say} />
+            <ElectrolytesNowCard s={s} say={say} />
+          </div>
+        </Sheet>
+      )}
+      {menu && (
+        <MenuSheet
+          onClose={() => setMenu(false)}
+          items={[
+            { label: 'Week plan', icon: <CalendarIcon />, detail: planLabel(s.plan), onPick: () => onView('planner') },
+            { label: 'What happens as you fast', icon: <InfoIcon />, onPick: () => onView('stages') },
+            !!running && { label: 'Change start or goal', icon: <PencilIcon />, onPick: () => setEditing(running) },
+            { label: 'Drinks and salt', icon: <CupIcon />, onPick: () => setDrinks(true) },
+          ]}
         />
       )}
       <Toast toast={toast} onUndo={undo} />
@@ -226,144 +243,163 @@ type Say = (message: string, undo?: () => Promise<void>) => void
 
 // ---------- The live fast ----------
 
-function LiveFast({ fast, now, s, next, onStages, onEdit, onFeel, onEnd, onBreak, say, fasts, onEditPast, onPlanner, feelings }: { fast: Fast; now: number; s: FastingSettings; next?: Planned; onStages: () => void; onEdit: () => void; onFeel: () => void; onEnd: () => void; onBreak: () => void; say: Say; fasts: Fast[]; onEditPast: (f: Fast) => void; onPlanner: () => void; feelings: ReactNode }) {
+/** One of the rows under the ring: a round picture, what it is, and how it stands now. */
+function FastRow({ tone, icon, title, detail, when, onClick, label }: { tone: Tone; icon: ReactNode; title: string; detail: string; when?: string; onClick: () => void; label?: string }) {
+  return (
+    <button onClick={onClick} aria-label={label} className="flex min-h-16 w-full items-center gap-3 py-2 text-left">
+      <Round tone={tone}>{icon}</Round>
+      <span className="min-w-0 flex-1">
+        <span className="block text-name font-medium">{title}</span>
+        <span className="block text-sm text-muted">{detail}</span>
+      </span>
+      {when && <span className="shrink-0 text-xs text-muted">{when}</span>}
+    </button>
+  )
+}
+
+/** Today's drinks in a few words: "1 Coffee, 2 Broth". */
+function DrinksRow({ onClick }: { onClick: () => void }) {
+  const today = todayStr()
+  const counts = useLiveQuery(() => drinksOn(today), [today]) ?? {}
+  const had = Object.entries(counts).filter(([, n]) => n > 0)
+  return <FastRow tone="yellow" icon={<CupIcon filled />} title="Drinks and salt" detail={had.length ? `${had.map(([d, n]) => `${n} ${buttonName(d).toLowerCase()}`).join(', ')} today` : 'Nothing yet today'} onClick={onClick} />
+}
+
+function NextFast({ next, onPlanner }: { next?: Planned; onPlanner: () => void }) {
+  return <FastRow tone="blue" icon={<CalendarIcon filled />} title="Week plan" detail={next ? `Next fast: ${nextFastWords(next)}` : 'No fast planned yet'} onClick={onPlanner} />
+}
+
+function LiveFast({ fast, now, s, next, onStages, onEdit, onFeel, onEnd, onBreak, fasts, onEditPast, onPlanner, onDrinks }: { fast: Fast; now: number; s: FastingSettings; next?: Planned; onStages: () => void; onEdit: () => void; onFeel: () => void; onEnd: () => void; onBreak: () => void; fasts: Fast[]; onEditPast: (f: Fast) => void; onPlanner: () => void; onDrinks: () => void }) {
   const length = lengthOf(fast, now)
-  const hours = length / HOUR
   const reached = goalReached(fast, now)
-  const due = useLiveQuery(async () => (s.checkInHours > 0 ? (await lastCheckInFor(fast)) + s.checkInHours * HOUR <= Date.now() : false), [fast.id, s.checkInHours, now])
+  const checkIn = useLiveQuery(async () => {
+    const last = await lastCheckInFor(fast)
+    return { due: s.checkInHours > 0 && last + s.checkInHours * HOUR <= Date.now(), last: last > fast.start ? last : undefined }
+  }, [fast.id, s.checkInHours, now])
   return (
     <>
-      <ScreenHeader eyebrow={`Fasting · ${fastName(fast)}`} title="You're fasting." />
-      <div className="px-page pt-4 desk:grid desk:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] desk:items-start desk:gap-8">
-        <div className="flex flex-col items-center gap-3.5">
-          <FastRing share={length / (fast.goalHours * HOUR)} label={`Fast progress: ${hm(length).replace(' h', ' hours').replace(' m', ' minutes')} of ${fast.goalHours} hours`}>
-            <span className="text-xs font-bold tracking-wider text-muted uppercase">{reached ? 'Goal reached' : 'Fasted'}</span>
-            <span className="text-[2.75rem] leading-none font-extrabold tracking-tight tabular-nums">{clockLength(length)}</span>
-            <span className="text-sm text-muted">{reached ? `Goal reached · ${hm(length)}` : `${hm(goalEnd(fast) - now)} to go`}</span>
-          </FastRing>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Chip onClick={onEdit}>
-              Started {weekday(fast.start)} {fullTime(fast.start)}
-            </Chip>
-            <Chip onClick={onEdit}>
-              {reached ? 'Goal was' : 'Ends'} {weekday(goalEnd(fast))} {fullTime(goalEnd(fast))}
-            </Chip>
+      <div className="px-page pt-4 short:pt-2 desk:grid desk:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] desk:items-start desk:gap-8">
+        <div className="flex flex-col items-center gap-4">
+          <div className="fast-ring">
+            <FastRing size={256} stroke={20} share={length / (fast.goalHours * HOUR)} label={`Fast progress: ${hm(length).replace(' h', ' hours').replace(' m', ' minutes')} of ${fast.goalHours} hours`}>
+              <span className="text-sm text-muted">{reached ? 'Goal reached' : "You're fasting"}</span>
+              <span className="text-4xl font-medium tabular-nums">{clockLength(length)}</span>
+              <span className="text-sm text-muted">{reached ? `${fastName(fast)}, ${hm(length)}` : `${hm(goalEnd(fast) - now)} to go`}</span>
+            </FastRing>
           </div>
-          <button onClick={onStages} className="text-center text-sm font-bold text-accent">
-            {stageLine(hours)} ›
-          </button>
+          <div className="grid w-full grid-cols-2 gap-2 text-center">
+            {[
+              ['Started', fast.start],
+              [reached ? 'Goal was' : 'Ends', goalEnd(fast)],
+            ].map(([label, at]) => (
+              <button key={label} onClick={onEdit} className="rounded-card bg-soft px-3 py-3">
+                <span className="block text-xs text-muted">{label}</span>
+                <span className="block text-base font-medium">
+                  {weekday(at as number)} {fullTime(at as number)}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-4 space-y-2.5 desk:mt-0">
-          {due && (
-            <button onClick={onFeel} className="w-full rounded-card bg-soft px-4 py-3 text-left text-sm text-brand">
-              <b>Time for a check-in.</b> {hm(length)} into your fast. How do you feel?
-            </button>
+        <div className="mt-3 desk:mt-0">
+          <FastRow tone="teal" icon={<MoonIcon filled />} title={stageLine(length / HOUR)} detail="What your body is doing now" onClick={onStages} />
+          <FastRow
+            tone="purple"
+            icon={<MoodIcon filled />}
+            title="How do you feel?"
+            detail={checkIn?.due ? 'Time for a check-in' : checkIn?.last ? 'Last check-in' : 'Not checked in yet'}
+            when={checkIn?.last ? fullTime(checkIn.last) : undefined}
+            onClick={onFeel}
+          />
+          <DrinksRow onClick={onDrinks} />
+          <NextFast next={next} onPlanner={onPlanner} />
+          {s.saltHours > 0 && length / HOUR >= s.saltHours && (
+            <p className="mt-2 rounded-card bg-blue px-4 py-3 text-base text-blue-ink">Past {s.saltHours} hours: a pinch of salt in water keeps headaches away.</p>
           )}
-          {feelings}
-          <ElectrolytesNowCard s={s} say={say} />
-          <DrinksCard s={s} say={say} />
-          {s.saltHours > 0 && hours >= s.saltHours && (
-            <Card className="flex items-center gap-3 px-4 py-3.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-ink">
-                <DropIcon />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold">Salt and water</span>
-                <span className="block text-sm text-muted">Past {s.saltHours} hours: a pinch of salt in water keeps headaches away.</span>
-              </span>
-            </Card>
-          )}
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
-            <Button variant="soft" onClick={onFeel} className="font-extrabold">
-              How do you feel?
-            </Button>
-            <Button variant="outline" onClick={onEnd} className="font-extrabold">
-              End fast
-            </Button>
-          </div>
-          <Button onClick={onBreak}>End fast and break it gently</Button>
-          {next && (
-            <p className="pt-2 text-sm text-muted">
-              Next fast: {nextFastWords(next)} · <LinkButton onClick={onPlanner}>Week plan</LinkButton>
-            </p>
-          )}
-          {!next && (
-            <p className="pt-2 text-sm text-muted">
-              <LinkButton onClick={onPlanner}>Week plan</LinkButton>
-            </p>
-          )}
+          <Button variant="soft" onClick={onBreak} className="my-3">
+            End fast and break it gently
+          </Button>
           <PastFasts fasts={fasts} now={now} onEdit={onEditPast} />
+          {!isDesktop() ? null : (
+            <BigButton danger onClick={onEnd} className="mt-4 max-w-sm">
+              <StopIcon filled />
+              End fast
+            </BigButton>
+          )}
         </div>
       </div>
+      {!isDesktop() && (
+        <MainAction>
+          <BigButton danger onClick={onEnd}>
+            <StopIcon filled />
+            End fast
+          </BigButton>
+        </MainAction>
+      )}
     </>
   )
 }
 
-function NotFasting({ now, s, next, fasts, onPlanner, onEditPast, say, onStages }: { now: number; s: FastingSettings; next?: Planned; fasts: Fast[]; onPlanner: () => void; onEditPast: (f: Fast) => void; say: Say; onStages: () => void }) {
+function NotFasting({ now, s, next, fasts, onPlanner, onEditPast, say, onDrinks }: { now: number; s: FastingSettings; next?: Planned; fasts: Fast[]; onPlanner: () => void; onEditPast: (f: Fast) => void; say: Say; onDrinks: () => void }) {
   const last = fasts.filter((f) => f.end !== undefined).at(-1)
   const suggested = useLiveQuery(() => goalFor(Date.now(), s), [JSON.stringify(s)])
   const [type, setType] = useState<FastType | null>(null)
   const [custom, setCustom] = useState('30')
   const picked = type ?? suggested?.type ?? '16:8'
   const hours = picked === 'custom' ? Math.max(1, Number(custom) || 0) : picked === suggested?.type ? suggested.hours : FAST_TYPES.find((t) => t.id === picked)!.hours
+  const start = (
+    <BigButton
+      onClick={() =>
+        void startFast(hours, picked === 'custom' ? typeFor(hours) : picked).then(() => {
+          say(`Started a ${fastName({ type: picked, goalHours: hours })}`)
+        })
+      }
+    >
+      <ClockIcon />
+      Start fast
+    </BigButton>
+  )
   return (
     <>
-      <ScreenHeader eyebrow="Fasting" title="Not fasting." subtitle={s.auto ? 'Your last food of the day starts a fast by itself. Or start one now.' : 'Start a fast whenever you like.'} />
-      <div className="space-y-2.5 px-page pt-4 desk:grid desk:grid-cols-2 desk:items-start desk:gap-6 desk:space-y-0">
-        <div className="space-y-2.5">
-          {last && (
-            <Card className="flex items-center gap-4 p-card">
-              <FastRing share={lengthOf(last) / (last.goalHours * HOUR)} size={64} stroke={7} />
-              <div className="min-w-0">
-                <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">Last fast</p>
-                <p className="text-stat font-extrabold tabular-nums">{hm(lengthOf(last))}</p>
-                <p className="text-sm text-muted">
-                  {goalReached(last) ? 'Goal reached' : `Goal was ${last.goalHours} hours`} · ended {weekday(last.end!)} {fullTime(last.end!)}
-                </p>
-              </div>
-            </Card>
+      <div className="space-y-4 px-page pt-4 desk:max-w-2xl">
+        <Card className="space-y-3 p-5">
+          <div>
+            <h2 className="text-screen font-medium">You're not fasting</h2>
+            <p className="mt-0.5 text-base text-muted">{s.auto ? 'Your last food of the day starts a fast by itself. Or start one now.' : 'Pick how long, then start.'}</p>
+          </div>
+          <div role="group" aria-label="Kind of fast" className="flex flex-wrap gap-2">
+            {FAST_TYPES.map((t) => (
+              <Chip key={t.id} active={picked === t.id} onClick={() => setType(t.id)}>
+                {t.label}
+              </Chip>
+            ))}
+          </div>
+          {picked === 'custom' && (
+            <label className={labelClass}>
+              Hours
+              <input type="number" inputMode="numeric" min="1" max="240" value={custom} onChange={(e) => setCustom(e.target.value)} className={`${inputClass} mt-1`} />
+            </label>
           )}
-          <Card className="space-y-3 p-card">
-            <h2 className="text-title font-extrabold tracking-tight">Start a fast</h2>
-            <div role="group" aria-label="Kind of fast" className="flex flex-wrap gap-2">
-              {FAST_TYPES.map((t) => (
-                <Chip key={t.id} active={picked === t.id} onClick={() => setType(t.id)}>
-                  {t.label}
-                </Chip>
-              ))}
-            </div>
-            {picked === 'custom' && (
-              <label className={labelClass}>
-                Hours
-                <input type="number" inputMode="numeric" min="1" max="240" value={custom} onChange={(e) => setCustom(e.target.value)} className={`${inputClass} mt-1`} />
-              </label>
-            )}
-            {FAST_TYPES.find((t) => t.id === picked)?.detail && <p className="text-sm text-muted">{FAST_TYPES.find((t) => t.id === picked)!.detail}.</p>}
-            <Button
-              onClick={() =>
-                void startFast(hours, picked === 'custom' ? typeFor(hours) : picked).then(() => {
-                  say(`Started a ${fastName({ type: picked, goalHours: hours })}`)
-                })
-              }
-            >
-              Start fast
-            </Button>
-          </Card>
-          <Card className="p-card">
-            <p className="text-sm">{next ? `Next fast: ${nextFastWords(next)}` : 'No fast planned yet.'}</p>
-            <div className="mt-2 flex gap-4">
-              <LinkButton onClick={onPlanner}>Week plan</LinkButton>
-              <LinkButton onClick={onStages}>What happens as you fast</LinkButton>
-            </div>
-          </Card>
+          {FAST_TYPES.find((t) => t.id === picked)?.detail && <p className="text-sm text-muted">{FAST_TYPES.find((t) => t.id === picked)!.detail}.</p>}
+        </Card>
+        {isDesktop() && <div className="max-w-sm">{start}</div>}
+        <div>
+          {last && (
+            <FastRow
+              tone="teal"
+              icon={<ClockIcon filled />}
+              title={`Last fast, ${hm(lengthOf(last))}`}
+              detail={`${goalReached(last) ? 'Goal reached' : `Goal was ${last.goalHours} hours`}, ended ${weekday(last.end!)} ${fullTime(last.end!)}`}
+              onClick={() => onEditPast(last)}
+            />
+          )}
+          <DrinksRow onClick={onDrinks} />
+          <NextFast next={next} onPlanner={onPlanner} />
         </div>
-        <div className="space-y-2.5">
-          <ElectrolytesNowCard s={s} say={say} />
-          <DrinksCard s={s} say={say} />
-          <PastFasts fasts={fasts} now={now} onEdit={onEditPast} />
-        </div>
+        <PastFasts fasts={fasts} now={now} onEdit={onEditPast} />
       </div>
+      {!isDesktop() && <MainAction>{start}</MainAction>}
     </>
   )
 }
@@ -386,10 +422,10 @@ export function DrinksCard({ s, say }: { s: FastingSettings; say: Say }) {
             key={d}
             aria-label={`Log ${d}`}
             onClick={() => void tapDrink(d).then((back) => say(`${d} ×${(counts[d] ?? 0) + 1}`, back))}
-            className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-page px-0.5 text-[11.5px] font-bold desk:text-xs"
+            className="flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-page px-0.5 text-xs font-bold desk:text-xs"
           >
             <span className="max-w-full truncate">{buttonName(d)}</span>
-            <span className={`text-[11px] font-semibold ${counts[d] ? 'text-brand' : 'text-muted'}`}>{counts[d] ? `×${counts[d]}` : '+'}</span>
+            <span className={`text-xs font-semibold ${counts[d] ? 'text-brand' : 'text-muted'}`}>{counts[d] ? `×${counts[d]}` : '+'}</span>
           </button>
         ))}
       </div>
@@ -403,7 +439,7 @@ function PastFasts({ fasts, now, onEdit }: { fasts: Fast[]; now: number; onEdit:
   return (
     <Card className="px-card pt-3">
       <h2 className="font-extrabold">Recent fasts</h2>
-      <ul className="divide-y divide-line" aria-label="Recent fasts">
+      <ul  aria-label="Recent fasts">
         {past.map((f) => (
           <li key={f.id}>
             <button onClick={() => onEdit(f)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
@@ -469,9 +505,9 @@ function EditFast({ fast, onClose, onDeleted }: { fast: Fast; onClose: () => voi
 
 // ---------- How do you feel? ----------
 
-function HungerSheet({ fast, now, s, initial, onClose, onSaved, onElectrolytes, say }: { fast: Fast; now: number; s: FastingSettings; initial: Feeling[]; onClose: () => void; onSaved: () => void; onElectrolytes: () => void; say: Say }) {
+function HungerSheet({ fast, now, s, onClose, onSaved, onElectrolytes, say }: { fast: Fast; now: number; s: FastingSettings; onClose: () => void; onSaved: () => void; onElectrolytes: () => void; say: Say }) {
   const [hunger, setHunger] = useState<Hunger | null>(null)
-  const [feelings, setFeelings] = useState<Feeling[]>(initial)
+  const [feelings, setFeelings] = useState<Feeling[]>([])
   const tea = s.drinks.find((d) => /\btea\b/i.test(d))
   const toggle = (f: Feeling) => setFeelings((list) => (list.includes(f) ? list.filter((x) => x !== f) : [...list, f]))
   return (
@@ -479,18 +515,18 @@ function HungerSheet({ fast, now, s, initial, onClose, onSaved, onElectrolytes, 
       <p className="-mt-3 mb-4 text-sm text-muted">
         {hm(lengthOf(fast, now))} into your {fastName(fast)}
       </p>
-      <p className="mb-2 text-xs font-bold tracking-wider text-muted uppercase">Hunger</p>
+      <p className="mb-2 text-xs font-bold tracking-wider text-muted">Hunger</p>
       <div role="group" aria-label="Hunger" className="grid grid-cols-5 gap-1.5">
         {HUNGER.map((h, i) => (
-          <button key={h} aria-pressed={hunger === i} onClick={() => setHunger(i as Hunger)} className={`h-11 rounded-control text-sm font-bold ${hunger === i ? 'bg-brand text-card' : 'bg-page text-ink'}`}>
+          <button key={h} aria-pressed={hunger === i} onClick={() => setHunger(i as Hunger)} className={`h-11 rounded-control text-sm font-bold ${hunger === i ? 'bg-brand text-on-brand' : 'bg-page text-ink'}`}>
             {h}
           </button>
         ))}
       </div>
-      <p className="mt-4 mb-2 text-xs font-bold tracking-wider text-muted uppercase">Anything else?</p>
+      <p className="mt-4 mb-2 text-xs font-bold tracking-wider text-muted">Anything else?</p>
       <div role="group" aria-label="Anything else?" className="flex flex-wrap gap-2">
         {FEELINGS.map((f) => (
-          <button key={f.id} aria-pressed={feelings.includes(f.id)} onClick={() => toggle(f.id)} className={`rounded-full px-3.5 py-2 text-sm font-bold ${feelings.includes(f.id) ? 'bg-brand text-card' : 'bg-soft text-brand'}`}>
+          <button key={f.id} aria-pressed={feelings.includes(f.id)} onClick={() => toggle(f.id)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${feelings.includes(f.id) ? 'bg-brand text-on-brand' : 'bg-soft text-brand'}`}>
             {f.label}
           </button>
         ))}
@@ -529,27 +565,25 @@ function StagesView({ fast, now, onBack }: { fast?: Fast; now: number; onBack: (
   const here = fast ? stageAt(hours).now : undefined
   return (
     <>
-      <ScreenHeader eyebrow={fast ? `Fasting · ${hm(lengthOf(fast, now))} in` : 'Fasting'} title="What's happening." subtitle="As Dr. Jason Fung explains it" />
-      <ol className="space-y-2 px-page pt-4 desk:max-w-2xl">
+      <TopBar title="What's happening" onBack={onBack} backLabel={fast ? 'Back to my fast' : 'Back to fasting'} />
+      <ol className="space-y-2 px-page pt-1 desk:max-w-2xl">
         {STAGES.map((st) => {
           const on = here === st
           return (
-            <li key={st.at} aria-current={on ? 'step' : undefined} className={`rounded-card border px-4 py-3.5 ${on ? 'border-accent bg-accent-soft' : 'border-line bg-card'}`}>
+            <li key={st.at} aria-current={on ? 'step' : undefined} className={`rounded-card px-4 py-3.5 ${on ? 'bg-accent-soft' : 'bg-soft'}`}>
               <div className="flex gap-3">
                 <span className={`w-16 shrink-0 text-sm font-extrabold ${on ? 'text-accent' : 'text-muted'}`}>{stageLabel(st)}</span>
                 <span className="min-w-0">
                   <span className="block font-bold">{st.name}</span>
                   <span className="block text-sm text-muted">{st.text}</span>
-                  {on && <span className="mt-1.5 inline-block rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-card">You're about here</span>}
+                  {on && <span className="mt-1.5 inline-block rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-on-brand">You're about here</span>}
                 </span>
               </div>
             </li>
           )
         })}
       </ol>
-      <div className="px-page pt-4">
-        <LinkButton onClick={onBack}>{fast ? 'Back to my fast' : 'Back to fasting'}</LinkButton>
-      </div>
+      <p className="px-page pt-4 text-sm text-muted">As Dr. Jason Fung explains it{fast ? `. You are ${hm(lengthOf(fast, now))} in.` : '.'}</p>
     </>
   )
 }
@@ -562,23 +596,16 @@ function BreakView({ fast, next, onLog, onPlanner, onDone, say, onEnd, fromGuide
   const ended = fast?.end !== undefined
   return (
     <>
-      {fromGuide && (
-        <div className="px-page pt-5">
-          <LinkButton onClick={fromGuide} aria-label="Back to the guide">
-            ‹ Guide
-          </LinkButton>
-        </div>
-      )}
+      <TopBar title={BREAK.title} onBack={fromGuide ?? onDone} backLabel={fromGuide ? 'Back to the guide' : 'Back to fasting'} />
       {fast && ended ? (
-        <div className="flex flex-col items-center px-page pt-6 text-center">
-          <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">Fast complete</p>
+        <div className="flex flex-col items-center px-page pt-2 text-center">
+          <p className="text-sm text-muted">Fast complete</p>
           <p className="text-display font-extrabold tracking-tight tabular-nums">{hm(lengthOf(fast))}</p>
           <p className="mt-1 text-sm text-muted">Goal was {fast.goalHours} hours</p>
         </div>
       ) : null}
       <div className="mx-auto space-y-2.5 px-page pt-4 desk:max-w-2xl">
         <div>
-          <h1 className={`${ended ? 'text-title' : 'text-hero'} font-extrabold tracking-tight`}>{BREAK.title}</h1>
           {fast && !ended && <p className="text-sm font-bold text-brand">Fasting for {hm(lengthOf(fast, now))}</p>}
           <p className="mt-1 text-sm text-muted">{BREAK.intro}</p>
         </div>
@@ -586,7 +613,7 @@ function BreakView({ fast, next, onLog, onPlanner, onDone, say, onEnd, fromGuide
         {!!usual?.length && (
           <Card className="px-4 pt-3.5">
             <h2 className="font-extrabold">Your usual ways to break a fast</h2>
-            <ul className="divide-y divide-line">
+            <ul >
               {usual.map((u) => (
                 <li key={u.key} className="flex items-center justify-between gap-3 py-3">
                   <span className="min-w-0">
@@ -643,22 +670,25 @@ function Planner({ s, fasts, now, onBack, say, startWeek, preset }: { s: Fasting
   const thisWeek = weekStart === weekStartOf(todayStr())
   return (
     <>
-      <ScreenHeader
-        eyebrow={`Fasting · ${range}`}
-        title={thisWeek ? 'This week.' : weekStart < weekStartOf(todayStr()) ? 'That week.' : 'Coming week.'}
-        subtitle={`${list.length} fast${list.length === 1 ? '' : 's'} planned · ${Math.round(total * 10) / 10} hours`}
+      <TopBar
+        title={thisWeek ? 'This week' : weekStart < weekStartOf(todayStr()) ? 'That week' : 'Coming week'}
+        onBack={onBack}
+        backLabel="Back to fasting"
         right={
           <div className="flex shrink-0 gap-2">
-            <button aria-label="Previous week" onClick={() => setWeekStart(shiftDay(weekStart, -7))} className="flex size-10 items-center justify-center rounded-control border border-edge bg-card text-ink">
+            <button aria-label="Previous week" onClick={() => setWeekStart(shiftDay(weekStart, -7))} className="flex size-11 items-center justify-center rounded-full text-ink">
               <ChevronLeftIcon />
             </button>
-            <button aria-label="Next week" onClick={() => setWeekStart(shiftDay(weekStart, 7))} className="flex size-10 items-center justify-center rounded-control border border-edge bg-card text-ink">
+            <button aria-label="Next week" onClick={() => setWeekStart(shiftDay(weekStart, 7))} className="flex size-11 items-center justify-center rounded-full text-ink">
               <ChevronRightIcon />
             </button>
           </div>
         }
       />
-      <div className="px-page pt-4 desk:max-w-2xl">
+      <div className="px-page desk:max-w-2xl">
+        <p className="mb-3 text-base text-muted">
+          {range}, {list.length} fast{list.length === 1 ? '' : 's'} planned, {Math.round(total * 10) / 10} hours
+        </p>
         <div role="group" aria-label="Weekly plan" className="-mx-page flex gap-2 overflow-x-auto px-page pb-1 [scrollbar-width:none]">
           {PLANS.map((p) => (
             <span key={p.id} className="shrink-0">
@@ -669,7 +699,7 @@ function Planner({ s, fasts, now, onBack, say, startWeek, preset }: { s: Fasting
           ))}
         </div>
         <Card className="mt-3.5 px-4 py-1">
-          <ul className="divide-y divide-line" aria-label="Days of the week">
+          <ul  aria-label="Days of the week">
             {DAYS.map((d) => {
               const date = shiftDay(weekStart, d)
               const on = list.filter((p) => dayOfPlanned(p) === date)

@@ -1,3 +1,4 @@
+import { OPEN_MEALS, PALETTE, makeWays } from './ways.mjs'
 import { COMPAT } from './compat.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -28,16 +29,18 @@ ws.onmessage = (m) => {
 const __WRAP = ";(()=>{const f=window.fetch;window.fetch=async(u,o)=>{if(String(u).endsWith('/ai/parse-food-stream')){const r=await f(String(u).replace('-stream',''),o);if(!r.ok)return r;const b=await r.json();const t=(b.items||[]).map(item=>JSON.stringify({item})).join(String.fromCharCode(10));return new Response(t+(t?String.fromCharCode(10):'')+JSON.stringify({done:true})+String.fromCharCode(10),{status:200,headers:{'Content-Type':'application/x-ndjson'}})}return f(u,o)};const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('cache:'))return;return s.call(this,k,v)}})();";
 const send = (method, params = {}) => new Promise((r) => { if (method === 'Page.addScriptToEvaluateOnNewDocument') params = { ...params, source: params.source + __WRAP }; const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (expr) => {
+  await ways.ready(expr)
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500))
   return r.result.result.value
 }
 const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')) }
 const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).split(String.fromCharCode(10)).join(' ')).join(' | ')`)
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const bs=[...document.querySelectorAll('button')].reverse();const b=bs.find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (ok !== true) throw new Error(`button "${name}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + await buttons())
   await wait(300)
 }
@@ -58,7 +61,7 @@ const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
 
 // ---- The audit: runs in the page, looks at what is really on screen
 const AUDIT = `(()=>{
-  const ALLOWED = { '255,255,255':'card','248,250,252':'page','47,107,79':'brand','36,87,63':'brand-strong','232,242,236':'fast-bg','31,77,56':'fast-ink','62,107,85':'fast-muted','185,214,197':'fast-ring','15,23,42':'ink','30,41,59':'brand-strong','241,245,249':'soft','226,232,240':'line','203,213,225':'edge','91,107,128':'muted','56,109,87':'accent','232,239,232':'accent-soft','124,199,160':'accent-bright','220,235,225':'bubble','138,90,43':'warn','251,239,225':'warn-soft','179,64,47':'danger','250,233,230':'danger-soft' };
+  const ALLOWED = ${JSON.stringify(PALETTE)};
   const parse = (c) => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p[3] ?? 1 } };
   const key = (c) => c.r+','+c.g+','+c.b;
   const lum = ({r,g,b}) => { const f=(v)=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}; return .2126*f(r)+.7152*f(g)+.0722*f(b) };
@@ -117,6 +120,7 @@ const audit = async (label) => {
 // Appended after the shared harness (head.mjs).
 const PHOTO = process.env.REPO + '/public/icon-512.png'
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'); await send('DOM.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `
   const RD=Date;const saved=sessionStorage.getItem('fakeNow');let off=saved?Number(saved):0;
@@ -183,13 +187,13 @@ await setNow('12:15')
 
 // ---- Every way of logging at lunchtime
 const isLunch = async (name, n = 1) => { const all = await entries(); const list = all.filter((e) => (typeof e.id === 'string' || e.id > 4) && e.name.includes(name)); check(`${name} gets the meal from the time`, list.length >= n && list.every((e) => e.meal === 'lunch' && e.date === TODAY), JSON.stringify(list.map((e) => [e.name, e.meal]))) }
-await setBox('typed stew'); await click('Review food →'); await wait(350); await click('✓ Log all foods'); await wait(450); await isLunch('Typed stew')
-await click('Speak'); await wait(300); check('voice fills box', (await ev(`${box}.value`)) === 'spoken soup'); await click('Review food →'); await wait(350); await click('✓ Log all foods'); await wait(450); await isLunch('Typed stew', 2)
+await setBox('typed stew'); await click('Check it'); await wait(350); await click('✓ Log all foods'); await wait(450); await isLunch('Typed stew')
+await click('Speak'); await wait(300); check('voice fills box', (await ev(`${box}.value`)) === 'spoken soup'); await click('Check it'); await wait(350); await click('✓ Log all foods'); await wait(450); await isLunch('Typed stew', 2)
 await click('Barcode'); await wait(350); await byAria('Barcode digits', '111222333'); await click('Look up'); await wait(450); check('barcode panel defaults to the time', (await pressed()) === 'lunch', await pressed()); await click('Log'); await wait(350); await isLunch('Barcoded bar')
 await attach('input[capture]'); await wait(600); await click('✓ Log all foods'); await wait(450); await isLunch('Photo plate')
 await click('Log Eggs'); await wait(250); await isLunch('Eggs');
 await click('Breakfast bowl', false); await wait(300); check('saved meal follows the time, not its name', (await newest()).meal === 'lunch', (await newest()).meal)
-await setBox('1 serving of chili'); await click('Review food →'); await wait(400); await isLunch('Chili')
+await setBox('1 serving of chili'); await click('Check it'); await wait(400); await isLunch('Chili')
 await click('More', false); await click('Recipe URL or text', false); await click('Paste text'); await ev(`(()=>{const i=document.querySelector('textarea[aria-label="Recipe text"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(i,'pie 2 cups');i.dispatchEvent(new Event('input',{bubbles:true}))})()`); await wait(100); await click('Import'); await wait(450); await click('Save & log 1 serving', false); await wait(450); await isLunch('Pasted pie')
 await click('More', false); await click('Quick add', false); await fill('Name', 'Quick thing'); await fill('Calories', '100'); await fill('Protein', '5'); await click('Log it'); await wait(350); await isLunch('Quick thing')
 await click('My Foods'); await click('Repeats'); await click('Log Toast'); await wait(300); await isLunch('Toast'); await click('Today'); await wait(250)
@@ -216,7 +220,7 @@ check('log panel defaults to now', (await ev(`document.querySelector('.fixed inp
 await setDateTime('time', '08:00'); check('"I had this at 8" moves to breakfast', (await pressed()) === 'breakfast'); await audit('log panel when'); await click('Log'); await wait(350)
 let e = await newest(); check('earlier time saved', e.time === '08:00' && e.meal === 'breakfast' && e.date === TODAY, JSON.stringify(e))
 await click('Today'); await wait(250)
-await setBox('typed stew'); await click('Review food →'); await wait(350); await audit('review when')
+await setBox('typed stew'); await click('Check it'); await wait(350); await audit('review when')
 await setDateTime('time', '19:00'); check('review meal follows time', (await pressed()) === 'dinner'); await click('✓ Log all foods'); await wait(450)
 e = await newest(); check('review saves the time', e.time === '19:00' && e.meal === 'dinner', JSON.stringify(e))
 
@@ -226,8 +230,8 @@ e = await newest(); check('past day: day I am viewing, meal for now', e.date ===
 await setBox('rice'); await wait(80); await setBox('');
 await click('Barcode'); await wait(300); await byAria('Barcode digits', '111222333'); await click('Look up'); await wait(450)
 check('past day panel shows that day, meal for now', (await ev(`document.querySelector('.fixed input[type=date]').value`)) === YDAY && (await pressed()) === 'lunch')
-await setDateTime('date', TODAY); await click('Log'); await wait(350); e = await newest(); check('day can be changed; view follows', e.date === TODAY && (await text()).includes('Your day.'), JSON.stringify(e))
-await click('Previous day'); await wait(250); await setBox('typed stew'); await click('Review food →'); await wait(350)
+await setDateTime('date', TODAY); await click('Log'); await wait(350); e = await newest(); check('day can be changed; view follows', e.date === TODAY && (await ev(`document.querySelector('h1').innerText`)) === 'Today', JSON.stringify(e))
+await click('Previous day'); await wait(250); await setBox('typed stew'); await click('Check it'); await wait(350)
 check('review shows the viewed day', (await ev(`document.querySelector('.fixed input[type=date]').value`)) === YDAY); await click('✓ Log all foods'); await wait(450)
 e = await newest(); check('review logs to viewed day', e.date === YDAY && e.meal === 'lunch', JSON.stringify(e))
 await ev(`[...document.querySelectorAll('header button')].find(b=>b.innerText==='Today').click()`); await wait(250)
@@ -239,7 +243,7 @@ const copied = (await entries()).filter((x) => x.date === TODAY && x.name === 'Y
 check('copy keeps the original time and meal', copied.length === 1 && copied[0].time === '18:40' && copied[0].meal === 'dinner', JSON.stringify(copied))
 
 // ---- Settings
-await click('Settings'); await ev(`document.querySelector('input[type=time]').scrollIntoView({block:'center'})`); await audit('settings meal times')
+await ways.settingsPage('Meal times'); await ev(`document.querySelector('input[type=time]').scrollIntoView({block:'center'})`); await audit('settings meal times')
 check('time boxes wide enough for AM/PM', await ev(`[...document.querySelectorAll('input[type=time]')].every(i=>i.getBoundingClientRect().width>=140)`))
 check('defaults shown', (await value('Breakfast starts')) === '05:00' && (await value('Lunch starts')) === '11:00' && (await value('Dinner starts')) === '17:00')
 const mealInput = (m) => `[...document.querySelectorAll('input[type=time]')][${['breakfast', 'lunch', 'dinner'].indexOf(m) * 2}]`
@@ -248,7 +252,7 @@ check('my times saved', (await dump()).settings[0].mealStarts?.lunch === '13:00'
 check('other settings kept', (await dump()).settings[0].appSecret === 't' && (await dump()).settings[0].calories === 2000)
 await send('Page.reload'); await wait(900)
 await click('Log Eggs'); await wait(250); check('my times used after reload (12:15 is now a snack)', (await newest()).meal === 'snack', (await newest()).meal); await click('Undo'); await wait(200)
-await click('Settings'); await setInput(mealInput('lunch'), '04:00'); await wait(200); check('out of order warned', (await text()).includes('overlap')); await audit('settings out of order')
+await ways.settingsPage('Meal times'); await setInput(mealInput('lunch'), '04:00'); await wait(200); check('out of order warned', (await text()).includes('overlap')); await audit('settings out of order')
 await click('Use defaults'); await wait(250); check('defaults restored', (await ev(`${mealInput('lunch')}.value`)) === '11:00' && !(await dump()).settings[0].mealStarts)
 await click('Today'); await click('Log Eggs'); await wait(250); check('default back in use', (await newest()).meal === 'lunch'); await click('Undo'); await wait(200)
 

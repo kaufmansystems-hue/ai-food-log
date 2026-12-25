@@ -33,7 +33,7 @@ const tapAt = async (p) => { for (const type of ['mousePressed', 'mouseReleased'
 const tapAsTheyArrive = (p) => ev(`new Promise((res)=>{const seen=()=>[...document.querySelectorAll('[aria-label="Matching foods"] button')].some(b=>b.innerText.startsWith('Chicken, '));
   const go=()=>{const el=document.elementFromPoint(${p.x},${p.y});const b=el&&el.closest('button');const name=b?b.innerText.split(String.fromCharCode(10))[0]:null;b&&b.click();res(name)};
   if(seen())return go();const o=new MutationObserver(()=>{if(seen()){o.disconnect();go()}});o.observe(document.body,{subtree:true,childList:true,characterData:true});setTimeout(()=>{o.disconnect();res('timeout')},5000)})`)
-const sheetTitle = () => ev(`[...document.querySelectorAll('.fixed h2')].map(h=>h.innerText).join(' | ')`)
+const sheetTitle = () => ev(`[...document.querySelectorAll('[role=dialog] h2')].map(h=>h.innerText).join(' | ')`)
 const closeSheets = async () => { for (let i = 0; i < 3; i++) await ev(`[...document.querySelectorAll('button[aria-label="Close"]')].at(-1)?.click()`), await wait(200) }
 
 try {
@@ -97,7 +97,9 @@ try {
   await closeSheets()
 
   // ---------- Add to a meal ----------
-  await click('Today'); await wait(300)
+  // Each meal with food in it has its own Add food.
+  await put('food-log-profile-test', 'entries', [{ id: 'sj-e', date: new Date().toLocaleDateString('en-CA'), meal: 'lunch', name: 'Rice', grams: 100, calories: 130, protein: 3, carbs: 28, fat: 0, createdAt: Date.now(), time: '12:00' }])
+  await send('Page.reload'); await wait(1500)
   await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Add food'))?.click()`); await wait(500)
   await setBox('input[aria-label="Find a food"]', 'chicken'); await wait(450)
   list = await rows()

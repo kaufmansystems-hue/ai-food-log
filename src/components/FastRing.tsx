@@ -1,3 +1,4 @@
+import { pillClass } from './ui.tsx'
 import { useEffect, useState, type ReactNode } from 'react'
 
 /** The time now, moved on at each new minute, so a fast's clock stays right while a screen is open. */
@@ -59,11 +60,11 @@ export function FastRing({ share, size = 240, stroke = 18, label, children }: { 
 /** A small round-cornered label, such as "Started Sun 7:00 pm". */
 export const Chip = ({ children, active = false, onClick }: { children: ReactNode; active?: boolean; onClick?: () => void }) =>
   onClick ? (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`rounded-full px-3 py-1.5 text-xs font-bold ${active ? 'bg-brand text-card' : 'bg-soft text-brand'}`}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={pillClass(active)}>
       {children}
     </button>
   ) : (
-    <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${active ? 'bg-brand text-card' : 'bg-soft text-brand'}`}>{children}</span>
+    <span className={`${pillClass(active)} inline-flex items-center`}>{children}</span>
   )
 
 /** An on and off switch, as in Settings. */
@@ -75,9 +76,9 @@ export function Switch({ on, label, onChange }: { on: boolean; label: string; on
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 ${on ? 'justify-end bg-accent' : 'justify-start bg-edge'}`}
+      className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 ${on ? 'justify-end bg-accent' : 'justify-start bg-line'}`}
     >
-      <span className="size-6 rounded-full bg-card shadow-card" />
+      <span className="size-6 rounded-full bg-on-brand" />
     </button>
   )
 }

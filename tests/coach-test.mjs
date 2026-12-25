@@ -45,12 +45,12 @@ try {
   // ---------- Coach off: Today exactly as before ----------
   let t = await text()
   check('coach off: Today has no coach pieces', !t.includes('How much can I have?') && !t.includes('Coach check-in') && !t.includes("Today's target") && !t.includes('Log weight'), t.slice(0, 600))
-  check('coach off: the calories card uses my own target', t.includes('of 2,200 kcal'))
+  check('coach off: the calories card uses my own target', t.includes('of 2,200'))
   await shot('01-today-coach-off')
 
   // ---------- Set up your coach ----------
-  await click('Settings'); await wait(500)
-  check('Settings has a Coach card: Set up your coach', (await has('Coach')) && (await has('Set up your coach')))
+  await click('Settings'); await click('Weekly coach'); await wait(500)
+  check('Settings has a Coach page: Set up your coach', (await has('Weekly coach')) && (await has('Set up your coach')))
   await click('Set up your coach'); await wait(600)
   t = await text()
   check('Setup: goal, pace, about you, eating style, check-in day', ['Your goal', 'Lose fat', 'Stay the same', 'Build muscle', 'Eat more again', 'How fast?', 'Gentle 0.5 lb/wk', 'Steady 1 lb/wk', 'Faster 1.5 lb/wk', 'About you', 'How you like to eat', 'Balanced', 'High protein', 'Low carb', 'Keto', 'Low fat', 'Plant-based', 'Check-in day'].every((x) => t.includes(x)), t.slice(0, 800))
@@ -83,10 +83,11 @@ try {
   // ---------- Today with the coach on ----------
   await click('Today'); await wait(700)
   t = await text()
-  const leftDays = 3
-  check("Today's calories card uses today's number from the week's budget, with a link", t.includes("Today's target") && t.includes(`of ${want.toLocaleString('en-US')} kcal`), t.slice(0, 700))
-  check('How much can I have? and Log weight are there', t.includes('How much can I have?') && t.includes('Log weight'))
-  check('the check-in card', t.includes(`Coach check-in on ${DAYS[(dow + 3) % 7]}`) && t.includes(`${leftDays} days left · keep logging every day`), t.match(/Coach check-in[^\n]*\n[^\n]*/)?.[0])
+  check("Today's calories card uses today's number from the week's budget, with a link", t.includes("Today's target") && t.includes(`of ${want.toLocaleString('en-US')}`), t.slice(0, 700))
+  await click('More options'); const menu = await ev(`document.querySelector('[role=menu]').innerText`); await ev(`document.querySelector('[data-menu-outside]').click()`); await wait(300)
+  check('How much can I have? and Log weight are under the three dots', menu.includes('How much can I have?') && menu.includes('Log weight'), menu)
+  check('no check-in card before its day', !t.includes('check-in'))
+  await click('Settings'); check('Settings says which day the check-in is', new RegExp(`check-in on ${DAYS[(dow + 3) % 7]}`).test(await text()), (await text()).match(/[^\n]*check-in[^\n]*/)?.[0]); await click('Today')
   await fits('Today with the coach'); await shot('03-today-coach-on')
 
   // ---------- Log weight ----------
@@ -96,7 +97,7 @@ try {
   check('a typed weight is saved', (await all('weights')).length === 2)
 
   // ---------- This week's calories ----------
-  await click(`Today's target ${want.toLocaleString('en-US')} ›`); await wait(700)
+  await click(`Today's target ${want.toLocaleString('en-US')}`); await wait(700)
   t = await text()
   check("This week's calories: the week budget is the daily target × 7", (await ev(`document.querySelector('[aria-label="Week budget"]').innerText`)).replace(/\D/g, '') === String(want * 7))
   let b = await bars()
@@ -124,7 +125,7 @@ try {
   await click('Done'); await wait(400)
 
   // ---------- The Fits? line on a food's amount box ----------
-  await typeIn('[aria-label="What did you eat?"]', 'white rice')
+  await typeIn('input[aria-label="What did you eat?"]', 'white rice')
   await wait(1200)
   const opened = await ev(`(()=>{const b=[...document.querySelectorAll('[aria-label="Matching foods"] button')].find(b=>b.innerText.includes('White rice'));if(!b)return false;b.click();return true})()`)
   await wait(700)
@@ -148,7 +149,7 @@ try {
   check('a food with none of it: says so', await has('Chicken breast has no carbs. Fit it to something else.'))
   await pick('Fit it to my', 'Fat'); await wait(300)
   const over = await ev(`[...document.querySelectorAll('[data-over=yes]')].map(x=>[x.innerText,getComputedStyle(x).color])`)
-  check('going past what is left shows "over" in #9B3B2E', over.length > 0 && over.every(([w, col]) => w.endsWith('over') && col === 'rgb(155, 59, 46)'), over)
+  check('going past what is left shows "over" in red', over.length > 0 && over.every(([w, col]) => w.endsWith('over') && col === 'rgb(179, 38, 30)'), over)
   await pick('Fit it to my', 'Calories'); await wait(300)
   const gc = Math.floor(((leftCal / 165) * 100) / 5) * 5
   check('fit to calories', (await ev(`document.querySelector('[aria-label="You can have"]').innerText`)) === `${gc} g`)
@@ -201,7 +202,7 @@ try {
   check('history never holds a weight or a burn estimate', !/kg|weight|burn|rate/i.test(JSON.stringify(hist.map(({ id, updatedAt, updatedBy, ...rest }) => rest))), hist)
   check('the check-in is no longer waiting', !(await has('Time for your check-in')))
   // Past check-ins
-  await click('Settings'); await click('Past check-ins'); await wait(800)
+  await click('Settings'); await click('Weekly coach'); await click('Past check-ins'); await wait(800)
   t = await text()
   check('Past check-ins: the change chip, the reason and the targets after', t.includes('−150 cal') && t.includes('Targets after: 1,950 · P 180 · C 163 · F 70') && t.includes('History keeps the changes and reasons only, never your weight.'))
   check('your body burns about X a day, worked out here and not saved', /Your body burns about\s*2,3\d\d a day/.test(t) && t.includes('Worked out on this phone from your trend and logs. Not saved.'), t.match(/Your body burns about[^\n]*\n[^\n]*/)?.[0])
@@ -215,13 +216,13 @@ try {
   await click('OK'); await wait(500)
 
   // ---------- Turning it off ----------
-  await click('Settings'); await click('Change'); await wait(500)
+  await click('Settings'); await click('Weekly coach'); await click('Change'); await wait(500)
   await click('Turn the coach off'); await wait(600)
   s = await settings()
   check('turning the coach off keeps the targets and the history', s.coach && !s.coach.on && s.calories === 1950 && (await all('coach')).length >= 1)
   await click('Today'); await wait(500)
   t = await text()
-  check('coach off again: Today is as before', !t.includes('How much can I have?') && !t.includes("Today's target") && t.includes('of 1,950 kcal'))
+  check('coach off again: Today is as before', !t.includes('How much can I have?') && !t.includes("Today's target") && t.includes('of 1,950'))
 
   // ---------- Desktop ----------
   await setSettings({ coach: { ...s.coach, on: true } })
@@ -230,10 +231,10 @@ try {
   await click('How much can I have?'); await wait(500); await fits('How much can I have? on a computer'); await shot('11-desk-solver')
   await click('Back to Back'); await wait(400)
   await click("Today's target", false); await wait(600); await fits("This week's calories on a computer"); await shot('12-desk-budget')
-  await click('Settings'); await click('Change'); await wait(500); await fits('Setup on a computer'); await shot('13-desk-setup')
-  await click('Settings'); await click('Past check-ins'); await wait(500); await fits('Past check-ins on a computer'); await shot('14-desk-history')
-  await click('Back to Settings'); await wait(400); await click('Today'); await wait(500)
-  await click('Coach check-in', false); await wait(800); await fits('Check-in on a computer'); await shot('15-desk-checkin')
+  await click('Settings'); await click('Weekly coach'); await click('Change'); await wait(500); await fits('Setup on a computer'); await shot('13-desk-setup')
+  await click('Settings'); await click('Weekly coach'); await click('Past check-ins'); await wait(500); await fits('Past check-ins on a computer'); await shot('14-desk-history')
+  await click('Back to Settings'); await wait(400); await click('Today'); await click('Progress'); await wait(500)
+  await click('More options'); await click('Check in now'); await wait(800); await fits('Check-in on a computer'); await shot('15-desk-checkin')
   await click('See past check-ins', false); await wait(500)
   check('from the check-in, Back on Past check-ins goes back to the check-in', await ev(`!!document.querySelector('[aria-label="Back to Check-in"]')`))
 } catch (e) {

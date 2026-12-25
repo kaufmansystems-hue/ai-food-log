@@ -72,7 +72,7 @@ export default function FoodPicker({ title, onPick, onClose }: Props) {
           onClose={() => setCreating(false)}
         />
       )}
-      <ul aria-label="Matching foods" className="mt-2 max-h-72 divide-y divide-line overflow-y-auto overscroll-contain">
+      <ul aria-label="Matching foods" className="mt-2 max-h-72 overflow-y-auto overscroll-contain">
         {searching ? <SearchSections search={search} pad="px-0" row={(f) => row(f, tap)} /> : list.map((f) => <li key={f.id ?? `${f.name}|${f.brand}|${f.barcode}`}>{row(f, (x) => void pick(x))}</li>)}
       </ul>
     </Sheet>

@@ -11,8 +11,8 @@ import MyFoodsCards from './MyFoodsCards.tsx'
 import RecipeEditor from './RecipeEditor.tsx'
 import RecipeSheet from './RecipeSheet.tsx'
 import { Toast, useToast } from './Toast.tsx'
-import { Button, Card, LinkButton, ScreenHeader, inputClass } from './ui.tsx'
-import { ChevronRightIcon, SearchIcon, StarIcon } from './icons.tsx'
+import { Button, Card, LinkButton, ScreenHeader, inputClass, pillClass } from './ui.tsx'
+import { ChevronRightIcon, StarIcon } from './icons.tsx'
 import UsualBrandsScreen from './UsualBrandsScreen.tsx'
 import { db, type Food, type SavedMeal } from '../services/db.ts'
 import { logFood } from '../services/foods.ts'
@@ -37,20 +37,20 @@ type Panel = { kind: 'meal'; meal?: SavedMeal } | { kind: 'changeMeal'; meal: Sa
 function Group({ title, empty, heading, children }: { title: string; empty?: boolean; heading: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 text-eyebrow font-bold uppercase tracking-wider text-muted">{title}</h2>
+      <h2 className="mb-2 text-eyebrow font-bold text-muted">{title}</h2>
       {empty ? (
         <p className="py-3 text-sm text-muted">Nothing here yet.</p>
       ) : (
         <Card className="px-card">
           {heading}
-          <ul className="divide-y divide-line">{children}</ul>
+          <ul >{children}</ul>
         </Card>
       )}
     </section>
   )
 }
 
-export default function MyFoodsScreen() {
+export default function MyFoodsScreen({ onBack }: { onBack: () => void }) {
   const [pill, setPill] = useState<Pill>('all')
   const [query, setQuery] = useState('')
   const [action, setAction] = useState<FoodAction>(null)
@@ -107,17 +107,8 @@ export default function MyFoodsScreen() {
 
   return (
     <div>
-      <ScreenHeader
-        eyebrow="Fuel Log"
-        title="My Foods."
-        subtitle="Everything you make and eat again."
-        right={
-          <button onClick={() => searchBox.current?.focus()} aria-label="Find in My Foods" className="flex size-10 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-ink">
-            <SearchIcon />
-          </button>
-        }
-      />
-      <div className={`px-page pt-4 desk:pt-6 ${desktop ? 'grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-6' : ''}`}>
+      <ScreenHeader title="My foods" onBack={onBack} />
+      <div className={`px-page pt-1 ${desktop ? 'grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-6' : ''}`}>
       <div className="space-y-4">
         <input
           ref={searchBox}
@@ -134,13 +125,13 @@ export default function MyFoodsScreen() {
               key={id}
               onClick={() => setPill(id)}
               aria-pressed={pill === id}
-              className={`shrink-0 rounded-full border px-2.5 py-2 text-sm font-bold ${pill === id ? 'border-accent-soft bg-accent-soft text-accent' : 'border-edge bg-card text-ink'}`}
+              className={`${pillClass(pill === id)} px-3!`}
             >
               {label}
             </button>
           ))}
         </div>
-        <button onClick={() => setBrands(true)} className="flex w-full items-center justify-between rounded-card border border-line bg-card px-card py-3 text-left">
+        <button onClick={() => setBrands(true)} className="flex w-full items-center justify-between rounded-card bg-card px-card py-3 text-left">
           <span>
             <span className="block font-bold">Your usual brands</span>
             <span className="block text-xs text-muted">What "bread" or "yogurt" means when you don't say which</span>

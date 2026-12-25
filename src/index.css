@@ -1,9 +1,28 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/geist';
 @import './theme.css';
+
+/* Google Sans (SIL Open Font License 1.1), packed inside the app so it works offline. */
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/google-sans/files/google-sans-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* Computer layout only. The .desk mark comes from services/desktop.ts and is never set in the Android app. */
 @custom-variant desk (&:where(html.desk *));
+/* A small square screen, about 360 by 330: less height for the tabs and headers, so the main button always fits. */
+@custom-variant short (@media (max-height: 480px));
 
 html,
 body,
@@ -12,12 +31,74 @@ body,
 }
 
 html {
-  color-scheme: light;
+  color-scheme: light dark;
 }
 
 /* A computer gets a little more room at the page edges. */
 html.desk {
   --spacing-page: 1.5rem;
+}
+
+/* Colored blocks: everything in them wears the block's own dark (or light) words. */
+.on-yellow {
+  --color-card: var(--g-yellow);
+  --color-soft: var(--g-bg);
+  --color-page: var(--g-bg);
+  --color-ink: var(--g-yellow-ink);
+  --color-muted: var(--g-yellow-ink);
+}
+.on-yellow .bg-soft {
+  --color-ink: var(--g-text);
+}
+.on-green {
+  --color-card: var(--g-green);
+  --color-soft: var(--g-bg);
+  --color-page: var(--g-bg);
+  --color-ink: var(--g-green-ink);
+  --color-muted: var(--g-green-ink);
+}
+.on-green .bg-soft {
+  --color-ink: var(--g-text);
+}
+.on-teal {
+  --color-card: var(--g-teal);
+  --color-soft: var(--g-bg);
+  --color-page: var(--g-bg);
+  --color-ink: var(--g-teal-ink);
+  --color-muted: var(--g-teal-ink);
+}
+.on-teal .bg-soft {
+  --color-ink: var(--g-text);
+}
+.on-purple {
+  --color-card: var(--g-purple);
+  --color-soft: var(--g-bg);
+  --color-page: var(--g-bg);
+  --color-ink: var(--g-purple-ink);
+  --color-muted: var(--g-purple-ink);
+}
+.on-purple .bg-soft {
+  --color-ink: var(--g-text);
+}
+.on-blue {
+  --color-card: var(--g-blue);
+  --color-soft: var(--g-bg);
+  --color-page: var(--g-bg);
+  --color-ink: var(--g-blue-ink);
+  --color-muted: var(--g-blue-ink);
+}
+.on-blue .bg-soft {
+  --color-ink: var(--g-text);
+}
+.on-pink {
+  --color-card: var(--g-pink);
+  --color-soft: var(--g-bg);
+  --color-page: var(--g-bg);
+  --color-ink: var(--g-pink-ink);
+  --color-muted: var(--g-pink-ink);
+}
+.on-pink .bg-soft {
+  --color-ink: var(--g-text);
 }
 
 body {
@@ -32,6 +113,62 @@ button {
   cursor: pointer;
 }
 
+/* Every button can be tapped in a space of at least 44px, even when it looks smaller. */
+@layer base {
+  button {
+    position: relative;
+  }
+  button::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Surfaces. Each kind sets what `card`, `soft` and `page` mean on it, so nothing has to know where it is shown:
+ * a white page with soft gray cards, a card with white pieces in it, and a sheet with soft gray pieces.
+ */
+.on-page,
+.fixed.bg-page {
+  --color-ink: var(--g-text);
+  --color-muted: var(--g-quiet);
+  --color-page: var(--g-bg);
+  --color-card: var(--g-soft);
+  --color-soft: var(--g-soft);
+}
+.on-card {
+  --color-card: var(--g-soft);
+  --color-soft: var(--g-card);
+  --color-page: var(--g-card);
+}
+.on-sheet {
+  --color-ink: var(--g-text);
+  --color-muted: var(--g-quiet);
+  --color-card: var(--g-soft);
+  --color-soft: var(--g-soft);
+  --color-page: var(--g-soft);
+}
+/* Settings: a soft gray page with white groups. */
+.on-settings {
+  --color-page: var(--g-soft);
+  --color-card: var(--g-card);
+  --color-soft: var(--g-card);
+}
+.on-settings .on-card:not(.on-sheet .on-card):not(.fixed.bg-page .on-card) {
+  --color-card: var(--g-card);
+  --color-soft: var(--g-soft);
+  --color-page: var(--g-soft);
+}
+
 /* Scroll bars: hidden everywhere. Scrolling still works with a finger, the mouse wheel and the keys. */
 * {
   scrollbar-width: none;
@@ -42,7 +179,7 @@ button {
 
 /*
  * Loading words (components/LoadingWords.tsx). Look and timing follow reference/loading-words.html,
- * in the Quiet Canvas colors and font. The words and transitions live in services/loadingWords.ts.
+ * in the app's colors and font. The words and transitions live in services/loadingWords.ts.
  */
 .lw {
   display: flex;
@@ -57,7 +194,7 @@ button {
 .lw-block {
   width: 100%;
   height: 64px;
-  border-radius: 10px;
+  border-radius: 24px;
   background: var(--color-soft);
 }
 .lw-inline {
@@ -140,7 +277,7 @@ button {
   height: 28px;
   min-width: 0;
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 500;
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -277,7 +414,13 @@ html.mlkit-scanning .scanner-root * {
   visibility: visible;
 }
 
-/* The chat's + menu slides up from the bottom. */
-@keyframes chat-more-up { from { transform: translateY(100%); } to { transform: none; } }
-.chat-more { animation: chat-more-up 180ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .chat-more { animation: none; } }
+/* Menus and sheets slide up from the bottom. */
+@keyframes slide-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.slide-up { animation: slide-up 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .slide-up { animation: none; } }
+
+/* A screen's one main button. */
+.big-button { height: 72px; }
+@media (max-height: 480px) {
+  :root { --spacing-nav: 3.25rem; }
+}

@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   appName: 'Food Log',
   webDir: 'dist',
   android: {
-    backgroundColor: '#386D57',
+    backgroundColor: '#D3E3FD',
     // Only for test builds on an emulator. The real app can't be inspected from outside.
     webContentsDebuggingEnabled: process.env.FOOD_LOG_TEST === '1',
   },

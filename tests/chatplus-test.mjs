@@ -38,8 +38,7 @@ await put('food-log-shared', 'device', [{ id: 'main', workerUrl: w.url, appSecre
 await put('food-log-profile-test', 'settings', [{ id: 'main', calories: 2000, protein: 150, carbs: 200, fat: 60 }])
 await send('Page.reload'); await wait(1800)
 
-const menu = () => ev(`(()=>{const m=document.querySelector('[role=menu]');if(!m)return null;const r=m.getBoundingClientRect();const items=[...m.querySelectorAll('[role=menuitem]')].map(b=>({t:b.getAttribute('aria-label'),icon:!!b.querySelector('svg')}));return {items,bottom:Math.round(r.bottom),h:innerHeight,fits:r.left>=0&&r.right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth}})()`)
-const plus = () => ev(`(()=>{const p=document.querySelector('button[aria-label="More options"]');if(!p)return null;const a=p.getBoundingClientRect();return {round:getComputedStyle(p).borderRadius,same:a.width===40&&a.height===40,plus:!!p.querySelector('svg'),camera:!!document.querySelector('button[aria-label="Add a photo"]')}})()`)
+const menu = () => ev(`(()=>{const m=document.querySelector('[role=menu]');if(!m)return null;const r=m.getBoundingClientRect();const items=[...m.querySelectorAll('[role=menuitem]')].map(b=>({t:(b.getAttribute('aria-label')||b.innerText).trim().split(String.fromCharCode(10))[0],icon:!!b.querySelector('svg')}));return {items,bottom:Math.round(r.bottom),h:innerHeight,fits:r.left>=0&&r.right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth}})()`)
 const drafts = () => ev(`[...document.querySelectorAll('section[aria-label="Draft"]')].map(s=>s.innerText)`)
 const lastMessage = () => ev(`[...document.querySelectorAll('[role=log] p')].at(-1)?.innerText ?? ''`)
 /** A real tap on the screen at this spot. */
@@ -47,26 +46,25 @@ const tapAt = async (x, y) => {
   for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
   await wait(300)
 }
-const NAMES = ['Scan a barcode', 'Scan a label', 'Take a photo', 'Choose from photos', 'Vitamins and minerals']
+const NAMES = ['Your usuals and saved meals', 'Find a food', 'Choose from photos', 'Scan a label', 'Recipe from a link', 'Type just the numbers', 'Write a list and check it']
 
-// ---- The button and the menu
-const p = await plus()
-check('the camera button is now a round + button, 40 px like the box beside it', p && p.plus && p.same && p.round !== '0px' && !p.camera, JSON.stringify(p))
-check('the chat has no mic button: the keyboard has its own', !(await ev(`!!document.querySelector('button[aria-label="Speak"]')`)))
-await click('More options'); await wait(400)
+// ---- The buttons in the box, and the menu
+const inBox = await ev(`['Speak','Scan a barcode','Take a photo'].map(n=>{const r=document.querySelector('[role=log] ~ * button[aria-label="'+n+'"]')?.getBoundingClientRect();return r?Math.min(r.width,r.height):0})`)
+check('the box has speak, barcode and camera buttons, each big enough to tap', inBox.every((n) => n >= 44), JSON.stringify(inBox))
+await click('More ways'); await wait(400)
 let m = await menu()
-check('phone: + opens a menu with its choices, each with an icon', m && JSON.stringify(m.items.map((i) => i.t)) === JSON.stringify(NAMES) && m.items.every((i) => i.icon), JSON.stringify(m))
+check('phone: the three dots open a menu with its choices, each with an icon', m && JSON.stringify(m.items.map((i) => i.t)) === JSON.stringify(NAMES) && m.items.every((i) => i.icon), JSON.stringify(m))
 check('phone: the menu sits at the bottom and fits', m && m.bottom === m.h && m.fits, JSON.stringify(m))
 await shot('1-menu-phone')
 await tapAt(20, 200)
 check('tapping outside the menu closes it', !(await menu()))
 
 // ---- Scan a barcode: found
-await click('More options'); await click('Scan a barcode'); await wait(500)
+await click('Scan a barcode'); await wait(500)
 check('Scan a barcode opens the scanner, with the menu closed', (await ev(`!!document.querySelector('button[aria-label="Close scanner"]')`)) && !(await menu()))
 await byAria('Barcode digits', '40000001'); await click('Look up'); await wait(1800)
 let d = await drafts()
-check('a found barcode becomes a draft card in the chat', d.length === 1 && /Crunchy granola/.test(d[0]) && /Log it/.test(d[0]) && /Scanned a barcode/.test(await text()), JSON.stringify(d))
+check('a found barcode becomes a draft card in the chat', d.length === 1 && /Crunchy granola/.test(d[0]) && /Not logged yet/.test(d[0]) && /Scanned a barcode/.test(await text()), JSON.stringify(d))
 check('at its serving size', /45 g|45g/.test(d[0]), d[0])
 await shot('2-barcode-draft')
 await click('Log it'); await wait(900)
@@ -74,7 +72,7 @@ const e1 = await all('food-log-profile-test', 'entries')
 check('and it logs like a typed food', e1.some((e) => /Crunchy granola/.test(e.name) && e.grams === 45), JSON.stringify(e1.map((e) => [e.name, e.grams])))
 
 // ---- Scan a barcode: not found
-await click('More options'); await click('Scan a barcode'); await wait(500)
+await click('Scan a barcode'); await wait(500)
 await byAria('Barcode digits', '99999999'); await click('Look up'); await wait(2500)
 check('a barcode that isn\'t found is said in the chat', /couldn't find barcode 99999999/.test(await text()), (await text()).slice(-300))
 check('with "Take a photo" and "Scan the label" offered', (await ev(`[...document.querySelectorAll('[role=log] button')].map(b=>b.innerText.trim()).join('|')`)).includes('Take a photo|Scan the label'))
@@ -91,56 +89,55 @@ check('and the food is saved with the barcode, so it scans next time', saved?.so
 
 // ---- Scan a label: can't be read
 await ev('window.__failLabel=true')
-await click('More options'); await click('Scan a label'); await wait(500)
+await click('More ways'); await click('Scan a label'); await wait(500)
 check('Scan a label opens the two-photo label scan, front first', /Scan a nutrition label/.test(await text()) && /Product front/.test(await text()))
 await click('Take Nutrition Facts photo'); await chooseFiles('input[aria-label="Photo"]', [PHOTO]); await wait(1500)
 await click('Close'); await wait(500)
 check('a label that can\'t be read is said in the chat, with a photo offered', /couldn't read that label/.test(await lastMessage()) && (await ev(`[...document.querySelectorAll('[role=log] button')].at(-1)?.innerText.trim()`)) === 'Take a photo', await lastMessage())
 await ev('window.__failLabel=false')
 const msgs = (await all('food-log-profile-test', 'chat')).length
-await click('More options'); await click('Scan a label'); await wait(400); await click('Close'); await wait(400)
+await click('More ways'); await click('Scan a label'); await wait(400); await click('Close'); await wait(400)
 check('closing the label scan without trying says nothing', (await all('food-log-profile-test', 'chat')).length === msgs)
 
 // ---- Take a photo, and Choose from photos
 check('Take a photo uses the camera directly', await ev(`document.querySelector('input[aria-label="Camera photo"]').getAttribute('capture')==='environment'`))
 check('Choose from photos uses the photo picker', await ev(`!document.querySelector('input[aria-label="Photo file"]').hasAttribute('capture')`))
 await ev(`(()=>{window.__picked=[];for(const l of ['Camera photo','Photo file']){const i=document.querySelector('input[aria-label="'+l+'"]');i.click=()=>window.__picked.push(l)}})()`)
-await click('More options'); await click('Take a photo'); await wait(200)
-await click('More options'); await click('Choose from photos'); await wait(200)
+await click('Take a photo'); await wait(200)
+await click('More ways'); await click('Choose from photos'); await wait(200)
 check('each choice opens its own picker, and the menu closes', JSON.stringify(await ev('window.__picked')) === JSON.stringify(['Camera photo', 'Photo file']) && !(await menu()), JSON.stringify(await ev('window.__picked')))
 await chooseFiles('input[aria-label="Camera photo"]', [PHOTO]); await wait(2500)
 d = await drafts()
-check('a camera photo becomes a draft card', d.length >= 3 && /Log it/.test(d.at(-1)) && (await ev(`!!document.querySelector('[role=log] img[alt="Photo I sent"]')`)), JSON.stringify(d.at(-1)))
+check('a camera photo becomes a draft card', d.length >= 3 && /Not logged yet/.test(d.at(-1)) && (await ev(`!!document.querySelector('[role=log] img[alt="Photo I sent"]')`)), JSON.stringify(d.at(-1)))
 await chooseFiles('input[aria-label="Photo file"]', [PHOTO]); await wait(2500)
 check('a chosen photo becomes a draft card', (await drafts()).length === d.length + 1)
 
 // ---- Desktop
 await send('Emulation.setDeviceMetricsOverride', DESKTOP); await wait(600)
-await click('More options'); await wait(400)
+await click('More ways'); await wait(400)
 m = await menu()
-check('desktop: the menu shows them all and fits', m && m.items.length === 5 && m.fits, JSON.stringify(m))
+check('desktop: the menu shows them all and fits', m && m.items.length === 7 && m.fits, JSON.stringify(m))
 await shot('4-menu-desktop')
 // Escape on a computer goes through the same closing list as the phone's Back button.
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await wait(300)
 check('Escape (Back on the phone) closes the menu', !(await menu()))
 check('desktop: nothing runs off the side', await ev('document.documentElement.scrollWidth <= innerWidth'))
 
-// ---- The chat opened from Classic's floating button has the same + menu
+// ---- Opened from Today, it has the same menu
 await send('Emulation.setDeviceMetricsOverride', PHONE); await wait(400)
 await put('food-log-profile-test', 'settings', [{ id: 'main', calories: 2000, protein: 150, carbs: 200, fat: 60, uiMode: 'classic' }])
 await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1800)
-await click('Open chat'); await wait(600)
-await click('More options'); await wait(400)
+await click('Log food'); await wait(600)
+await click('More ways'); await wait(400)
 m = await menu()
-check('the floating chat has the + menu too', m && m.items.length === 5 && m.bottom === m.h, JSON.stringify(m))
+check('opened from Today it has the menu too', m && m.items.length === 7 && m.bottom === m.h, JSON.stringify(m))
 await shot('5-menu-floating')
 await tapAt(20, 200)
 check('tapping outside closes just the menu, not the chat', !(await menu()) && (await ev(`!!document.querySelector('[role=log]')`)))
 await send('Emulation.setDeviceMetricsOverride', DESKTOP); await wait(600)
-await click('More options'); await wait(400)
+await click('More ways'); await wait(400)
 m = await menu()
-check('desktop floating chat: the menu shows and fits', m && m.items.length === 5 && m.fits, JSON.stringify(m))
-check('desktop floating chat: the menu opens inside the chat window, by the +', await ev(`(()=>{const m=document.querySelector('[role=menu]').getBoundingClientRect();const c=document.querySelector('[role=log]').getBoundingClientRect();return m.left>=c.left-1&&m.right<=c.right+1})()`))
+check('desktop, from Today: the menu shows and fits', m && m.items.length === 7 && m.fits, JSON.stringify(m))
 await shot('6-menu-floating-desktop')
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`); await wait(300)
 check('Escape (Back on the phone) closes just the menu, not the chat', !(await menu()) && (await ev(`!!document.querySelector('[role=log]')`)))

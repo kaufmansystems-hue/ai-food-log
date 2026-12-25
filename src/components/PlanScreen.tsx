@@ -4,8 +4,7 @@ import { Meter, Problem } from './ClientsScreen.tsx'
 import ItemsEditor, { LinesTotal, lineFromItem, type Line } from './ItemsEditor.tsx'
 import LoadingWords from './LoadingWords.tsx'
 import Sheet from './Sheet.tsx'
-import { Button, Card, LinkButton } from './ui.tsx'
-import { ChevronLeftIcon } from './icons.tsx'
+import { Button, Card, LinkButton, TopBar } from './ui.tsx'
 import { firstName } from '../services/chat.ts'
 import { savePlan, seePlans } from '../services/coaching.ts'
 import { formatLongDate, shiftDate, todayStr } from '../services/dates.ts'
@@ -51,13 +50,7 @@ export default function PlanScreen({ client, targets, onClose }: { client: { id:
   return (
     <div data-plan className="fixed inset-0 z-50 overflow-y-auto bg-page text-ink" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }}>
       <div className="mx-auto md:max-w-app">
-        <header className="sticky top-0 z-10 border-b border-line bg-card px-page pt-2 pb-3">
-          <button onClick={onClose} aria-label={`Back to ${client.name}`} className="flex h-10 items-center gap-1 text-sm font-bold text-accent">
-            <ChevronLeftIcon className="size-4" />
-            {client.name}
-          </button>
-          <h1 className="truncate text-stat font-extrabold tracking-tight">Meal plan for {first}</h1>
-        </header>
+        <TopBar title={`Meal plan for ${first}`} onBack={onClose} backLabel={`Back to ${client.name}`} />
         <div className="space-y-3 px-page pt-4">
           <Problem text={error} />
           {!plans && !error && <LoadingWords label="Loading the plan" />}
@@ -73,7 +66,7 @@ export default function PlanScreen({ client, targets, onClose }: { client: { id:
                       setDate(d)
                       setNote('')
                     }}
-                    className={`flex h-14 flex-col items-center justify-center rounded-control border text-xs font-bold ${d === date ? 'border-brand bg-brand text-card' : 'border-line bg-card text-ink'}`}
+                    className={`flex h-14 flex-col items-center justify-center rounded-control text-xs font-bold ${d === date ? 'bg-brand text-on-brand' : 'bg-soft text-ink'}`}
                   >
                     <span>{weekday(d)}</span>
                     <span>{Number(d.slice(8))}</span>
@@ -88,7 +81,7 @@ export default function PlanScreen({ client, targets, onClose }: { client: { id:
                 </p>
               )}
               <Card className="px-card py-1">
-                <ul className="divide-y divide-line">
+                <ul >
                   {MEALS.map((meal) => {
                     const items = plan[meal] ?? []
                     const t = sumMacros(items)

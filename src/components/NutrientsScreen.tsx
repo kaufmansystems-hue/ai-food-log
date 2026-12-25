@@ -3,8 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import LoadingWords from './LoadingWords.tsx'
 import Sheet from './Sheet.tsx'
 import { PillsRow } from './Pills.tsx'
-import { ChevronLeftIcon, ChevronRightIcon } from './icons.tsx'
-import { Button, Card, LinkButton } from './ui.tsx'
+import { ChevronRightIcon } from './icons.tsx'
+import { Button, Card, LinkButton, pillClass, TopBar } from './ui.tsx'
 import { DEFAULT_SETTINGS, MICROS, getSettings, saveSettings, type Entry, type Micro, type PillRow, type ProfileSettings } from '../services/db.ts'
 import { shiftDate, todayStr } from '../services/dates.ts'
 import {
@@ -49,7 +49,7 @@ function HowKnownSheet({ guessed, without, onClose }: { guessed: string[]; witho
       <section>
         <h3 className="font-bold">{title}</h3>
         <p className="text-sm text-muted">{words}</p>
-        <ul className="mt-1 divide-y divide-line">
+        <ul className="mt-1">
           {names.map((name) => (
             <li key={name} className="py-2.5 text-sm break-words">
               {name}
@@ -115,9 +115,9 @@ export function NutrientsToday({ entries, settings, date }: { entries: Entry[]; 
   }
 
   return (
-    <section aria-label="Vitamins and minerals" className="rounded-card border border-line bg-card px-card shadow-card">
+    <section aria-label="Vitamins and minerals" className="rounded-card bg-card px-card">
       <button onClick={toggle} aria-expanded={open} className="flex w-full items-center justify-between py-3 text-left text-sm font-bold">
-        Vitamins & minerals
+        Vitamins and minerals
         <ChevronRightIcon className={`size-4 text-muted transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
@@ -147,7 +147,7 @@ export function NutrientsToday({ entries, settings, date }: { entries: Entry[]; 
             ))}
           </ul>
           {today && helping.length > 0 && (
-            <div className="mt-4 border-t border-line pt-3">
+            <div className="mt-4 pt-3">
               <h3 className="text-sm font-bold">What would help today</h3>
               <ul>
                 {helping.map(({ key, food }) => (
@@ -174,7 +174,7 @@ export function NutrientsToday({ entries, settings, date }: { entries: Entry[]; 
               </button>
             </p>
           )}
-          <div className="mt-4 border-t border-line pt-3">
+          <div className="mt-4 pt-3">
             <PillsRow date={date} />
           </div>
           <Button size="md" variant="soft" className="mt-3 w-full" onClick={openNutrients}>
@@ -187,7 +187,7 @@ export function NutrientsToday({ entries, settings, date }: { entries: Entry[]; 
   )
 }
 
-const chip = (on: boolean) => `h-11 rounded-control border text-sm font-bold ${on ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-card'}`
+const chip = (on: boolean) => `h-11 rounded-control text-sm font-bold ${on ? 'bg-accent-soft text-blue-ink' : 'bg-soft'}`
 
 /** The goals differ by age and sex. */
 function GoalsSheet({ settings, onClose }: { settings: ProfileSettings; onClose: () => void }) {
@@ -232,7 +232,7 @@ function Group({ title, tone = '', note, rows, days, onOpen }: { title: string; 
     <Card className="p-card">
       <h2 className={`text-title font-extrabold tracking-tight ${tone}`}>{title}</h2>
       {note && <p className="text-sm text-muted">{note}</p>}
-      <ul className="mt-1 divide-y divide-line">
+      <ul className="mt-1">
         {rows.map((r) => (
           <li key={r.key}>
             <button type="button" onClick={() => onOpen(r.key)} className="w-full py-3 text-left text-sm">
@@ -292,7 +292,7 @@ function Detail({ r, days, foods, taken, words, range }: { r: MicroReport; days:
         <Card className="p-card">
           <h2 className="text-title font-extrabold tracking-tight">Where yours came from</h2>
           <p className="text-sm text-muted">Added up over the last {range} days</p>
-          <ul className="mt-1 divide-y divide-line text-sm">
+          <ul className="mt-1 text-sm">
             {sources.map((s, i) => (
               <li key={i} className="flex justify-between gap-3 py-2.5">
                 <span className="font-bold break-words">
@@ -308,7 +308,7 @@ function Detail({ r, days, foods, taken, words, range }: { r: MicroReport; days:
       )}
       <Card className="p-card">
         <h2 className="text-title font-extrabold tracking-tight">Foods with a lot of it</h2>
-        <ul aria-label={`Foods with a lot of ${label}`} className="mt-1 divide-y divide-line text-sm">
+        <ul aria-label={`Foods with a lot of ${label}`} className="mt-1 text-sm">
           {helpers.map((h) => (
             <li key={h.name} className="flex items-center justify-between gap-3 py-2.5">
               <span>
@@ -358,17 +358,11 @@ export default function NutrientsScreen({ onClose }: { onClose: () => void }) {
   return (
     <div key={picked ?? 'all'} data-nutrients role="dialog" aria-label="Vitamins and minerals" className="fixed inset-0 z-50 overflow-y-auto bg-page text-ink" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }}>
       <div className="mx-auto md:max-w-app">
-        <header className="sticky top-0 z-10 border-b border-line bg-card px-page pt-2 pb-3">
-          <button onClick={back} aria-label={picked ? 'Back to vitamins and minerals' : 'Close vitamins and minerals'} className="flex h-10 items-center gap-1 text-sm font-bold text-accent">
-            <ChevronLeftIcon className="size-4" />
-            {picked ? 'Vitamins & minerals' : 'Back'}
-          </button>
-          <h1 className="text-stat font-extrabold tracking-tight">{picked ? MICRO[picked].label : 'Vitamins & minerals'}</h1>
-        </header>
+        <TopBar title={picked ? MICRO[picked].label : 'Vitamins and minerals'} onBack={back} backLabel={picked ? 'Back to vitamins and minerals' : 'Close vitamins and minerals'} />
         <div className="space-y-3 px-page pt-4">
-          <div role="group" aria-label="Time range" className="flex rounded-full bg-soft p-1">
+          <div role="group" aria-label="Time range" className="flex gap-2">
             {([7, 30] as const).map((d) => (
-              <button key={d} type="button" aria-pressed={range === d} onClick={() => setRange(d)} className={`flex-1 rounded-full px-2 py-1.5 text-sm font-bold ${range === d ? 'bg-card text-ink' : 'text-muted'}`}>
+              <button key={d} type="button" aria-pressed={range === d} onClick={() => setRange(d)} className={`${pillClass(range === d)} flex-1`}>
                 Last {d} days
               </button>
             ))}

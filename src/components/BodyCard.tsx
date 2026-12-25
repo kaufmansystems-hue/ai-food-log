@@ -4,7 +4,7 @@ import { Line, type Point } from './Charts.tsx'
 import { LogWeightSheet } from './Coach.tsx'
 import { BodyPanel } from './Scale.tsx'
 import { Toast, useToast } from './Toast.tsx'
-import { Button, Card } from './ui.tsx'
+import { Button, Card, pillClass } from './ui.tsx'
 import type { Settings } from '../services/db.ts'
 import { bodyProfile, bodyStats, type BodyStats } from '../services/bodyStats.ts'
 import { inUnit } from '../services/coach.ts'
@@ -46,12 +46,12 @@ export function BodyCard({ settings, length }: { settings: Settings; length: num
   const points: Point[] = [...byDay].map(([date, w]) => ({ label: dayOf(`${date}T12:00:00`), value: valueOf(w.kg, profile && bodyStats(w.kg, w.ohms, profile)) }))
   return (
     <Card className="mt-3 p-card desk:mt-4">
-      <h2 className="text-title font-extrabold tracking-tight">My weigh-ins</h2>
+      <h2 className="text-title font-medium">My weigh-ins</h2>
       <p className="mt-0.5 mb-3 text-sm text-muted">{latest ? `Latest: ${inUnit(latest.kg, unit)} ${unit}, ${dayOf(latest.at)}.` : 'Weigh in with your Bluetooth scale, and it shows here.'}</p>
       {hasStats && (
         <div role="group" aria-label="What to show" className="mb-3 flex flex-wrap gap-2">
           {KINDS.map((k) => (
-            <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setPicked(k.id)} className={`rounded-full border px-3 py-1.5 text-sm ${kind === k.id ? 'border-brand bg-soft font-bold' : 'border-line bg-card'}`}>
+            <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setPicked(k.id)} className={pillClass(kind === k.id)}>
               {k.label}
             </button>
           ))}
@@ -64,7 +64,7 @@ export function BodyCard({ settings, length }: { settings: Settings; length: num
       )}
       {lastBody?.ohms && (
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm font-bold text-accent">All my body stats, {dayOf(lastBody.at)}</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-accent">All my body stats, {dayOf(lastBody.at)}</summary>
           <div className="mt-3">
             <BodyPanel kg={lastBody.kg} ohms={lastBody.ohms} unit={unit} settings={settings} />
           </div>

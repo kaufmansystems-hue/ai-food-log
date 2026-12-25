@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Card } from './ui.tsx'
+import { ChevronRightIcon } from './icons.tsx'
 import { FastRing, useNow } from './FastRing.tsx'
 import type { Entry } from '../services/db.ts'
 import { allFasts, nextPlanned } from '../services/fasting.ts'
@@ -16,15 +17,15 @@ export function FastingCard({ s, onOpen }: { s: FastingSettings; onOpen: () => v
     if (!running) return null
     const length = lengthOf(running, now)
     return (
-      <button onClick={onOpen} aria-label="Open fasting" className="flex w-full items-center gap-3 rounded-card border border-line bg-card px-4 py-3 text-left shadow-card">
+      <button onClick={onOpen} aria-label="Open fasting" className="flex w-full items-center gap-3 rounded-card bg-card px-4 py-3 text-left">
         <FastRing share={length / (running.goalHours * HOUR)} size={44} stroke={6} />
         <span className="min-w-0 flex-1">
-          <span className="block text-eyebrow font-bold tracking-wider text-muted uppercase">Fasting · {fastName(running)}</span>
+          <span className="block text-eyebrow font-bold tracking-wider text-muted">Fasting, {fastName(running)}</span>
           <span className="block font-extrabold tabular-nums">
-            {clockLength(length)} <span className="text-sm font-normal text-muted">· {goalReached(running, now) ? 'goal reached' : `${hm(goalEnd(running) - now)} to go`}</span>
+            {clockLength(length)} <span className="text-sm font-normal text-muted">{goalReached(running, now) ? 'goal reached' : `${hm(goalEnd(running) - now)} to go`}</span>
           </span>
         </span>
-        <span className="text-muted">›</span>
+        <ChevronRightIcon className="size-6 shrink-0 text-muted" />
       </button>
     )
   }
@@ -35,9 +36,9 @@ export function FastingCard({ s, onOpen }: { s: FastingSettings; onOpen: () => v
     <button onClick={onOpen} aria-label="Open fasting" className="flex w-full items-center gap-4 rounded-card bg-fast-bg p-4.5 text-left text-fast-ink">
       <FastRing share={running ? length / (running.goalHours * HOUR) : recent ? 1 : 0} size={76} stroke={8} />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-xs font-bold tracking-wider text-fast-muted uppercase">{running ? `Fasting · ${fastName(running)}` : recent ? 'Fast complete' : 'Not fasting'}</span>
+        <span className="text-xs font-bold tracking-wider text-fast-muted">{running ? `Fasting, ${fastName(running)}` : recent ? 'Fast complete' : 'Not fasting'}</span>
         {(running || recent) && <span className="text-2xl font-extrabold tracking-tight tabular-nums">{running ? clockLength(length) : hm(length)}</span>}
-        <span className="text-sm text-fast-muted">{running ? (goalReached(running, now) ? `Goal reached · ${hm(length)}` : `${hm(goalEnd(running) - now)} to go`) : next ? `Next: ${nextFastSentence(next, now)}` : 'No fast planned. Tap to start one.'}</span>
+        <span className="text-sm text-fast-muted">{running ? (goalReached(running, now) ? `Goal reached, ${hm(length)}` : `${hm(goalEnd(running) - now)} to go`) : next ? `Next: ${nextFastSentence(next, now)}` : 'No fast planned. Tap to start one.'}</span>
       </span>
     </button>
   )
@@ -59,8 +60,8 @@ export function TimesYouAte({ entries, s, today }: { entries: Entry[]; s: Fastin
       </div>
       <div className="grid grid-cols-3 gap-2" aria-label="Times you ate">
         {tiles.map(([value, label]) => (
-          <div key={label} className="flex flex-col gap-0.5 rounded-xl bg-page p-2.5">
-            <span className="text-[1.375rem] leading-tight font-extrabold tabular-nums">{value}</span>
+          <div key={label} className="flex flex-col gap-0.5 rounded-2xl bg-page p-2.5">
+            <span className="text-screen leading-tight font-extrabold tabular-nums">{value}</span>
             <span className="text-xs text-muted">{label}</span>
           </div>
         ))}
@@ -74,7 +75,7 @@ export function FatShareLine({ entries }: { entries: Entry[] }) {
   const share = fatShare(entries)
   const inBand = share !== null && share >= FAT_TARGET.from && share <= FAT_TARGET.to
   return (
-    <p aria-label="Fat share today" className="flex items-center justify-between gap-2 rounded-card border border-line bg-card px-4 py-2.5 text-sm shadow-card">
+    <p aria-label="Fat share today" className="flex items-center justify-between gap-2 rounded-card bg-card px-4 py-2.5 text-sm">
       <span className="text-muted">Fat fast mode</span>
       <span className={`font-extrabold tabular-nums ${inBand ? 'text-brand' : ''}`}>{share === null ? 'Fat —' : `Fat ${share}%`}</span>
     </p>

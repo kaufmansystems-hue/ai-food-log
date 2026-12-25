@@ -10,7 +10,7 @@ import NameSearch from './NameSearch.tsx'
 import { Switch } from './FastRing.tsx'
 import { BodyPanel, ScaleWeighIn, bodyLine } from './Scale.tsx'
 import { Toast, useToast } from './Toast.tsx'
-import { Button, Card, LinkButton, inputClass, labelClass } from './ui.tsx'
+import { Button, Card, LinkButton, inputClass, labelClass, pillClass, TopBar } from './ui.tsx'
 import { ChevronRightIcon } from './icons.tsx'
 import { DEFAULT_SETTINGS, db, getSettings, saveSettings, type CoachActivity, type CoachGoal, type CoachSex, type CoachStyle, type Food, type Settings, type TypedWeight } from '../services/db.ts'
 import { whoSeesWeight } from '../services/coaching.ts'
@@ -28,7 +28,6 @@ import {
   WEEKDAYS,
   canMove,
   checkInDue,
-  daysToCheckIn,
   fitAmount,
   fitsLine,
   floorFor,
@@ -75,24 +74,19 @@ const atNoon = (date: string) => new Date(`${date}T12:00:00`)
 const dayWords = (date: string) => atNoon(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '')
 const signed = (v: number, unit = ''): string => (v === 0 ? 'same' : `${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}${unit}`)
 
-function Back({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <LinkButton onClick={onClick} aria-label={`Back to ${label.replace('‹ ', '')}`}>
-      ‹ {label}
-    </LinkButton>
-  )
-}
-
 function Page({ back, onBack, eyebrow, title, intro, children }: { back: string; onBack: () => void; eyebrow?: string; title: string; intro?: string; children: ReactNode }) {
   return (
-    <div className="space-y-3 px-page pt-5 pb-4 desk:max-w-2xl">
-      <Back label={back} onClick={onBack} />
-      <div>
-        {eyebrow && <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">{eyebrow}</p>}
-        <h1 className="text-hero font-extrabold tracking-tight">{title}</h1>
-        {intro && <p className="mt-1 text-sm text-muted">{intro}</p>}
+    <div className="pb-4 desk:max-w-2xl">
+      <TopBar title={title} onBack={onBack} backLabel={`Back to ${back.replace('‹ ', '')}`} />
+      <div className="space-y-3 px-page">
+        {(eyebrow || intro) && (
+          <div>
+            {eyebrow && <p className="text-sm font-medium">{eyebrow}</p>}
+            {intro && <p className="text-base text-muted">{intro}</p>}
+          </div>
+        )}
+        {children}
       </div>
-      {children}
     </div>
   )
 }
@@ -101,7 +95,7 @@ function Choice<T extends string | number>({ label, options, value, onPick }: { 
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <button key={String(o.id)} type="button" aria-pressed={value === o.id} onClick={() => onPick(o.id)} className={`rounded-full border px-3.5 py-2 text-sm ${value === o.id ? 'border-brand bg-soft font-bold' : 'border-line bg-card'}`}>
+        <button key={String(o.id)} type="button" aria-pressed={value === o.id} onClick={() => onPick(o.id)} className={pillClass(value === o.id)}>
           {o.label}
         </button>
       ))}
@@ -119,9 +113,9 @@ function TargetsGrid({ t, before }: { t: Targets; before?: Targets }) {
   return (
     <div className="grid grid-cols-4 gap-2" aria-label="Targets">
       {items.map(([label, v, unit, key]) => (
-        <div key={label} className="rounded-xl bg-page p-2.5" data-target={key}>
+        <div key={label} className="rounded-2xl bg-page p-2.5" data-target={key}>
           <p className="text-xs text-muted">{label}</p>
-          <p className="text-lg leading-tight font-extrabold tabular-nums">
+          <p className="text-name leading-tight font-extrabold tabular-nums">
             {n(v)}
             {unit}
           </p>
@@ -265,8 +259,8 @@ function Setup({ settings, onBack, say }: { settings: Settings; onBack: () => vo
         <Choice label="Check-in day" options={WEEKDAYS.map((d, i) => ({ id: i, label: d.slice(0, 3) }))} value={checkInDay} onPick={setCheckInDay} />
       </Card>
       {start ? (
-        <Card className="space-y-3 border-accent! p-4">
-          <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">Your starting targets</p>
+        <Card className="space-y-3 p-4">
+          <p className="text-eyebrow font-bold tracking-wider text-muted">Your starting targets</p>
           <p aria-label="Starting calories" className="text-display font-extrabold tracking-tight tabular-nums">
             {n(start.targets.calories)} <span className="text-base font-bold text-muted">calories</span>
           </p>
@@ -353,7 +347,7 @@ export function LogWeightSheet({ onClose, say }: { onClose: () => void; say: Say
         </Button>
         {scaleNeedsUpdate() && <p className="text-xs text-muted">Have an Etekcity ESF-551 scale? Reading it by Bluetooth needs the next app update.</p>}
         {recent.length > 0 && (
-          <ul aria-label="Recent weights" className="divide-y divide-line">
+          <ul aria-label="Recent weights" >
             {[...recent].reverse().slice(0, 8).map((w) => (
               <WeightRow key={w.id} w={w} unit={unit} settings={settings ?? DEFAULT_SETTINGS} say={say} />
             ))}
@@ -435,7 +429,7 @@ function CheckIn({ settings, onBack, onHistory, say }: { settings: Settings; onB
       <TrendCard settings={settings} result={result} weights={weights} source={source} unit={unit} onWeigh={() => setWeighing(true)} />
       {answer ? (
         <Card className="space-y-3 p-4">
-          <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">The coach says</p>
+          <p className="text-eyebrow font-bold tracking-wider text-muted">The coach says</p>
           <h2 className="text-title font-extrabold tracking-tight">{result.headline}</h2>
           <p className="text-sm">{result.why}</p>
           <TargetsGrid t={result.targets} before={targetsOf(settings)} />
@@ -524,11 +518,11 @@ function TrendCard({ settings, result, weights, source, unit, onWeigh }: { setti
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-page p-2.5">
+            <div className="rounded-2xl bg-page p-2.5">
               <p className="text-xs text-muted">{rate === null ? 'Trend' : rate < 0 ? 'Losing' : 'Gaining'}</p>
               <p className="font-extrabold">{rate === null ? 'Not enough yet' : `${shown(rate)} a week`}</p>
             </div>
-            <div className="rounded-xl bg-page p-2.5">
+            <div className="rounded-2xl bg-page p-2.5">
               <p className="text-xs text-muted">Your goal</p>
               <p className="font-extrabold">{goalRate === 0 ? goalLabel(c.goal) : `${shown(goalRate)} a week`}</p>
             </div>
@@ -628,7 +622,7 @@ function BudgetScreen({ settings, onBack }: { settings: Settings; onBack: () => 
                 onClick={() => setPicked(d.date)}
                 className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
               >
-                <span className="text-[10px] text-muted tabular-nums">{d.calories >= 1000 ? `${(d.calories / 1000).toFixed(1)}k` : d.calories}</span>
+                <span className="text-xs text-muted tabular-nums">{d.calories >= 1000 ? `${(d.calories / 1000).toFixed(1)}k` : d.calories}</span>
                 <span data-kind={d.kind} className={`w-full rounded-t-md ${BAR[d.kind]} ${sel?.date === d.date ? 'ring-2 ring-ink ring-offset-1' : ''}`} style={{ height: `${Math.max(3, (d.calories / max) * 120)}px` }} />
                 <span className={`text-xs ${d.date === today ? 'font-extrabold' : 'text-muted'}`}>{atNoon(d.date).toLocaleDateString('en-US', { weekday: 'narrow' })}</span>
               </button>
@@ -656,10 +650,10 @@ function BudgetScreen({ settings, onBack }: { settings: Settings; onBack: () => 
             </span>
           </span>
           <span className="flex shrink-0 gap-2">
-            <button aria-label={`Smaller ${sel.date}`} disabled={!canMove(input, sel.date, -100)} onClick={() => move(sel.date, -100)} className="flex size-10 items-center justify-center rounded-control border border-edge bg-card text-xl font-bold text-ink disabled:opacity-40">
+            <button aria-label={`Smaller ${sel.date}`} disabled={!canMove(input, sel.date, -100)} onClick={() => move(sel.date, -100)} className="flex size-11 items-center justify-center rounded-control bg-soft text-xl font-bold text-ink disabled:opacity-40">
               −
             </button>
-            <button aria-label={`Bigger ${sel.date}`} disabled={cannotUp} onClick={() => move(sel.date, 100)} className="flex size-10 items-center justify-center rounded-control border border-edge bg-card text-xl font-bold text-ink disabled:opacity-40">
+            <button aria-label={`Bigger ${sel.date}`} disabled={cannotUp} onClick={() => move(sel.date, 100)} className="flex size-11 items-center justify-center rounded-control bg-soft text-xl font-bold text-ink disabled:opacity-40">
               +
             </button>
           </span>
@@ -760,11 +754,11 @@ function Solver({ settings, start, onBack, say }: { settings: Settings; start: F
         </Card>
       )}
       <Card className="p-4">
-        <p className="mb-2 text-eyebrow font-bold tracking-wider text-muted uppercase">Left today</p>
+        <p className="mb-2 text-eyebrow font-bold tracking-wider text-muted">Left today</p>
         <div className="grid grid-cols-4 gap-2 text-center" aria-label="Left today">
           {FIT_KEYS.map((k) => (
             <div key={k.key}>
-              <p className={`text-lg font-extrabold tabular-nums ${left[k.key] < 0 ? 'text-dot-skip' : ''}`}>
+              <p className={`text-name font-extrabold tabular-nums ${left[k.key] < 0 ? 'text-dot-skip' : ''}`}>
                 {left[k.key].toLocaleString('en-US')}
                 {k.key === 'calories' ? '' : ' g'}
               </p>
@@ -778,7 +772,7 @@ function Solver({ settings, start, onBack, say }: { settings: Settings; start: F
           <p className="text-sm font-bold">Fit it to my…</p>
           <Choice label="Fit it to my" options={FIT_KEYS.map((k) => ({ id: k.key, label: k.label }))} value={key} onPick={setKey} />
           <Card className="space-y-3 p-4">
-            <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">You can have</p>
+            <p className="text-eyebrow font-bold tracking-wider text-muted">You can have</p>
             {fit.grams === null ? (
               <>
                 <p className="text-display font-extrabold tracking-tight">Any amount</p>
@@ -796,8 +790,8 @@ function Solver({ settings, start, onBack, say }: { settings: Settings; start: F
                 </p>
               </>
             )}
-            <p className="pt-1 text-eyebrow font-bold tracking-wider text-muted uppercase">After you log it</p>
-            <ul aria-label="After you log it" className="divide-y divide-line text-sm">
+            <p className="pt-1 text-eyebrow font-bold tracking-wider text-muted">After you log it</p>
+            <ul aria-label="After you log it" className=" text-sm">
               {FIT_KEYS.map((k) => {
                 const v = fit.after[k.key]
                 return (
@@ -832,7 +826,7 @@ export function FitsLine({ food }: { food: Food | null | undefined }) {
   return (
     <button type="button" onClick={() => openCoach({ solver: food })} className="mb-4 flex w-full items-center justify-between gap-2 rounded-control bg-soft px-3 py-2 text-left text-sm">
       <span>{f.grams > 0 ? `Fits? ${f.grams} g fills your ${what}` : `Fits? You have no ${what} left today`}</span>
-      <span className="shrink-0 font-bold text-accent">How much? ›</span>
+      <span className="shrink-0 font-bold text-accent">How much?</span>
     </button>
   )
 }
@@ -844,7 +838,6 @@ export function CoachCard({ settings }: { settings: Settings }) {
   const c = settings.coach
   return (
     <Card className="space-y-2 p-card">
-      <h2 className="text-title font-extrabold tracking-tight">Coach</h2>
       {c?.on ? (
         <>
           <p className="text-sm">
@@ -877,32 +870,16 @@ export function useCheckInDue(settings: Settings): boolean {
   return checkInDue(todayStr(), c, last)
 }
 
-/** Today: the check-in card, How much can I have?, and Log weight. Only while the coach is on. */
-export function CoachToday({ settings, say }: { settings: Settings; say: Say }) {
+/** Today: the check-in card, once it is due. Checking in sooner, How much can I have? and Log weight are under the three dots. */
+export function CoachToday({ settings }: { settings: Settings }) {
   const due = useCheckInDue(settings)
-  const [weighing, setWeighing] = useState(false)
-  const c = settings.coach
-  if (!c?.on) return null
-  const left = daysToCheckIn(todayStr(), c.checkInDay)
-  return (
-    <div className="space-y-2.5">
-      <div className="grid grid-cols-2 gap-2.5">
-        <Button size="md" variant="soft" className="px-2! text-sm" onClick={() => openCoach({ solver: null })}>
-          How much can I have?
-        </Button>
-        <Button size="md" variant="soft" onClick={() => setWeighing(true)}>
-          Log weight
-        </Button>
-      </div>
-      <CheckInCard due={due} day={c.checkInDay} left={left} />
-      {weighing && <LogWeightSheet onClose={() => setWeighing(false)} say={say} />}
-    </div>
-  )
+  if (!settings.coach?.on || !due) return null
+  return <CheckInCard due day={settings.coach.checkInDay} left={0} />
 }
 
 export function CheckInCard({ due, day, left }: { due: boolean; day: number; left: number }) {
   return (
-    <button onClick={() => openCoach('checkin')} aria-label={due ? 'Time for your check-in' : 'Coach check-in'} className={`flex w-full items-center justify-between gap-3 rounded-card border px-4 py-3 text-left shadow-card ${due ? 'border-brand bg-soft' : 'border-line bg-card'}`}>
+    <button onClick={() => openCoach('checkin')} aria-label={due ? 'Time for your check-in' : 'Coach check-in'} className={`flex w-full items-center justify-between gap-3 rounded-card px-4 py-3 text-left ${due ? 'bg-accent-soft text-blue-ink' : 'bg-soft'}`}>
       <span className="min-w-0">
         <span className="block font-bold">{due ? 'Time for your check-in' : `Coach check-in on ${WEEKDAYS[day]}`}</span>
         <span className="block text-sm text-muted">{due ? 'A minute to see how the week went' : `${left} day${left === 1 ? '' : 's'} left · keep logging every day · or check in now`}</span>
@@ -918,7 +895,7 @@ export function CoachProgress() {
   const due = useCheckInDue(settings ?? DEFAULT_SETTINGS)
   if (!settings?.coach?.on || !due) return null
   return (
-    <div className="px-page pt-3">
+    <div className="px-page pt-1 pb-3">
       <CheckInCard due day={settings.coach.checkInDay} left={0} />
     </div>
   )
@@ -937,7 +914,7 @@ export function CoachTargetLine({ budget, today, target }: { budget: NonNullable
   const line = !day ? null : day.kind === 'big' ? 'Bigger day today.' : bigger.length && day.calories < budget.even - 5 ? `Lighter today so ${list} can be bigger.` : day.kind === 'fast' ? 'A fast day.' : null
   return (
     <div className="mt-2 space-y-1">
-      <LinkButton onClick={() => openCoach('budget')}>Today's target {n(target)} ›</LinkButton>
+      <LinkButton onClick={() => openCoach('budget')}>Today's target {n(target)}</LinkButton>
       {line && <p className="text-sm text-muted">{line}</p>}
     </div>
   )

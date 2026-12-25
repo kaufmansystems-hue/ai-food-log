@@ -20,11 +20,11 @@ const toDate = (date: string): Date => {
 export const formatLongDate = (date: string): string =>
   toDate(date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 
-/** Big page heading: "Your day." today, otherwise the day name. */
+/** The heading on Today: "Today", or the day's name. */
 export function dayHeading(date: string): string {
   const today = todayStr()
-  if (date === today) return 'Your day.'
-  if (date === shiftDate(today, -1)) return 'Yesterday.'
-  if (date === shiftDate(today, 1)) return 'Tomorrow.'
-  return `${toDate(date).toLocaleDateString(undefined, { weekday: 'long' })}.`
+  if (date === today) return 'Today'
+  if (date === shiftDate(today, -1)) return 'Yesterday'
+  if (date === shiftDate(today, 1)) return 'Tomorrow'
+  return toDate(date).toLocaleDateString(undefined, { weekday: 'long' })
 }

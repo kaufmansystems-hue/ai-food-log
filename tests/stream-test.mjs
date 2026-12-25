@@ -1,3 +1,4 @@
+import { OPEN_MEALS, PALETTE, makeWays } from './ways.mjs'
 import { COMPAT } from './compat.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -27,16 +28,18 @@ ws.onmessage = (m) => {
 }
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (expr) => {
+  await ways.ready(expr)
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500))
   return r.result.result.value
 }
 const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')) }
 const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).split(String.fromCharCode(10)).join(' ')).join(' | ')`)
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const bs=[...document.querySelectorAll('button')].reverse();const b=bs.find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (ok !== true) throw new Error(`button "${name}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + await buttons())
   await wait(300)
 }
@@ -57,7 +60,7 @@ const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
 
 // ---- The audit: runs in the page, looks at what is really on screen
 const AUDIT = `(()=>{
-  const ALLOWED = { '255,255,255':'card','248,250,252':'page','47,107,79':'brand','36,87,63':'brand-strong','232,242,236':'fast-bg','31,77,56':'fast-ink','62,107,85':'fast-muted','185,214,197':'fast-ring','15,23,42':'ink','30,41,59':'brand-strong','241,245,249':'soft','226,232,240':'line','203,213,225':'edge','91,107,128':'muted','56,109,87':'accent','232,239,232':'accent-soft','124,199,160':'accent-bright','220,235,225':'bubble','138,90,43':'warn','251,239,225':'warn-soft','179,64,47':'danger','250,233,230':'danger-soft' };
+  const ALLOWED = ${JSON.stringify(PALETTE)};
   const parse = (c) => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p[3] ?? 1 } };
   const key = (c) => c.r+','+c.g+','+c.b;
   const lum = ({r,g,b}) => { const f=(v)=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}; return .2126*f(r)+.7152*f(g)+.0722*f(b) };
@@ -115,6 +118,7 @@ const audit = async (label) => {
 
 // Appended after head-inc.mjs: foods appear one by one, repeats are instant, failures midway are safe.
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable')
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `
   const J=(b,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{'Content-Type':'application/json'}});
@@ -136,9 +140,9 @@ await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1200)
 await ev(`new Promise(res=>{const q=indexedDB.open('ai-food-log');q.onsuccess=()=>{const d=q.result;const t=d.transaction('settings','readwrite');t.objectStore('settings').put({id:'main',calories:2000,protein:100,carbs:200,fat:60,workerUrl:'http://localhost:8787',appSecret:'t'});t.oncomplete=()=>{d.close();res()}}})`)
 await send('Page.reload'); await wait(900)
 const box = `document.querySelector('input[placeholder="What did you eat?"]')`
-const rows = () => ev(`[...document.querySelectorAll('.fixed li button')].length`)
+const rows = () => ev(`[...document.querySelectorAll('[data-review] li button')].length`)
 const logBtn = `[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Log all'))`
-const go = async (t) => { await setInput(box, t); await wait(120); await click('Review food →'); }
+const go = async (t) => { await setInput(box, t); await wait(120); await click('Check it'); }
 await go('eggs toast coffee')
 await wait(90)
 check('first food shows while the rest are on their way', (await rows()) === 1, await rows())

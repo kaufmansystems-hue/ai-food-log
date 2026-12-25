@@ -1,7 +1,7 @@
 // Part 3: meal times with a start and an end. Uses the real time box on the Review screen to read the meal chosen.
 export async function part3({ tag, seed, click, fill, value, text, ev, dump, check, shot, wait, send, SITE }) {
   await seed()
-  await click('Settings'); await wait(300)
+  await click('Settings'); await click('Meal times'); await wait(300)
   const vals = async () => [await value('Breakfast starts'), await value('Breakfast ends'), await value('Lunch starts'), await value('Lunch ends'), await value('Dinner starts'), await value('Dinner ends')].join(' ')
   check(`${tag}: defaults are your times`, (await vals()) === '05:00 10:00 11:00 15:00 17:00 21:00', await vals())
   await shot(`${tag}-p3-defaults`)
@@ -28,7 +28,7 @@ export async function part3({ tag, seed, click, fill, value, text, ev, dump, che
 
   await fill('Lunch ends', '14:00'); await wait(250)
   check(`${tag}: a new end time is saved`, (await dump()).settings[0].mealEnds?.lunch === '14:00', (await dump()).settings[0])
-  await send('Page.navigate', { url: SITE }); await wait(1200); await click('Settings'); await wait(300)
+  await send('Page.navigate', { url: SITE }); await wait(1200); await click('Settings'); await click('Meal times'); await wait(300)
   check(`${tag}: and stays after reopening`, (await value('Lunch ends')) === '14:00')
 
   await fill('Lunch starts', '09:00'); await wait(250)

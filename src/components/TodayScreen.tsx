@@ -2,14 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import HealthToday from './HealthToday.tsx'
 import TodaySummary from './TodaySummary.tsx'
-import QuickLog from './QuickLog.tsx'
 import LogScreen from './LogScreen.tsx'
-import UsualsSheet from './UsualsSheet.tsx'
+import WeekStrip from './WeekStrip.tsx'
+import ChatScreen from './ChatScreen.tsx'
+import MenuSheet, { MenuButton, type MenuItem } from './MenuSheet.tsx'
+import AccountButton from './AccountButton.tsx'
+import Sheet from './Sheet.tsx'
+import { openCoach } from '../services/coachNav.ts'
+import { openNutrients } from '../services/micros.ts'
+import { openScreen } from '../services/screens.ts'
 import UsualsManage from './UsualsManage.tsx'
 import UsualsGrid from './UsualsGrid.tsx'
 import EntryList from './EntryList.tsx'
 import ReviewScreen from './ReviewScreen.tsx'
-import MoreWaysSheet from './MoreWaysSheet.tsx'
 import UsualBrandsCard from './UsualBrandsCard.tsx'
 import UpdateBanner from './UpdateBanner.tsx'
 import BarcodeScanner from './BarcodeScanner.tsx'
@@ -30,17 +35,16 @@ import MoreNutrients from './MoreNutrients.tsx'
 import { NutrientsToday } from './NutrientsScreen.tsx'
 import SelectionBar from './SelectionBar.tsx'
 import { FastingCard, FatShareLine, TimesYouAte } from './FastingToday.tsx'
-import { CoachTargetLine, CoachToday, useCoachToday } from './Coach.tsx'
+import { CoachTargetLine, CoachToday, useCoachToday, LogWeightSheet } from './Coach.tsx'
 import { ClientsSwitch, CoachSetLine, CoachedRow, PlannedMeals } from './HealthCoach.tsx'
-import { LinkButton, ScreenHeader, SectionTitle } from './ui.tsx'
+import { BigButton, Button, LinkButton, MainAction, ScreenHeader, SectionTitle, inputClass, labelClass } from './ui.tsx'
 import { useDesktop } from '../services/desktop.ts'
-import { ChevronLeftIcon, ChevronRightIcon, GearIcon, SearchIcon } from './icons.tsx'
-import { TroubleDot, useBackupTrouble } from '../services/backupHealth.tsx'
+import { CalculateIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, ListIcon, PillIcon, PlusIcon, SaveMealIcon, ScaleIcon, SearchIcon, SelectIcon, SwapIcon } from './icons.tsx'
 import { Toast, WaitToast, useToast } from './Toast.tsx'
 import { useFoodSearch } from './useFoodSearch.ts'
 import { useReview } from './useReview.ts'
 import { useHealthToday } from '../services/health.ts'
-import { getSettings, saveSettings, DEFAULT_SETTINGS, type Entry, type Food, type Meal } from '../services/db.ts'
+import { getSettings, saveSettings, DEFAULT_SETTINGS, MEALS, type Entry, type Food, type Meal } from '../services/db.ts'
 import { saveMeal } from '../services/meals.ts'
 import { quickAdd } from '../services/quickAdd.ts'
 import { copyEntries, copyYesterday, deleteEntries, deleteEntry, entriesForDate, moveEntries, restoreEntry, updateEntry } from '../services/entries.ts'
@@ -57,7 +61,7 @@ import { per100gOf, sumMacros } from '../services/nutrition.ts'
 import type { Problem } from '../services/problems.ts'
 import { fastingSettings } from '../services/fastingRules.ts'
 
-type Sheet =
+type Open =
   | { kind: 'edit'; entry: Entry }
   | { kind: 'food'; food: Food; meal?: Meal }
   | { kind: 'pickFor'; meal: Meal }
@@ -69,7 +73,10 @@ type Sheet =
   | { kind: 'recipe' }
   | { kind: 'saveMeal'; meal: Meal; items: Entry[] }
   | { kind: 'quick'; name: string }
-  | { kind: 'more' }
+  | { kind: 'menu' }
+  | { kind: 'day' }
+  | { kind: 'weight' }
+  | { kind: 'pickMeal' }
   | { kind: 'usuals' }
   | { kind: 'manage' }
   | { kind: 'problem'; problem: Problem; text: string; retry: () => void }
@@ -77,12 +84,15 @@ type Sheet =
 
 const MEAL_NAMES: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' }
 
-const dayButton = 'flex size-10 items-center justify-center rounded-control border border-edge bg-card text-ink'
+const dayButton = 'flex size-12 items-center justify-center rounded-full text-ink'
 
 interface Props {
   /** The Log screen is open on top of Today. */
   logOpen: boolean
   onBackFromLog: () => void
+  onLog: () => void
+  /** Log food was opened with a tap, so the cursor may go straight into its box. */
+  typeNow: boolean
   /** Something was logged, so show it on Today. */
   onLogged: () => void
   onOpenSearch: () => void
@@ -93,17 +103,22 @@ interface Props {
   onDescribed?: () => void
 }
 
-export default function TodayScreen({ logOpen, onBackFromLog, onLogged, onOpenSearch, onOpenSettings, onOpenFasting, describe, onDescribed }: Props) {
+export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, onLogged, onOpenSearch, onOpenSettings, onOpenFasting, describe, onDescribed }: Props) {
   const [date, setDate] = useState(todayStr())
-  const [sheet, setSheet] = useState<Sheet>(null)
+  const [sheet, setSheet] = useState<Open>(null)
   const [query, setQuery] = useState('')
   const photoInput = useRef<HTMLInputElement>(null)
   const found = useFoodSearch(query)
   const { toast, say, hide } = useToast()
-  const backupTrouble = useBackupTrouble()
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
   /** Foods ticked on Today, to change several at once; null when not selecting. */
   const [selected, setSelected] = useState<Set<string> | null>(null)
+
+  /** More ways to log, opened from Log food. */
+  const [waysOpen, setWaysOpen] = useState(false)
+  useEffect(() => {
+    if (!logOpen) setWaysOpen(false)
+  }, [logOpen])
 
   const entries = useLiveQuery(() => entriesForDate(date), [date]) ?? []
   const settings = useLiveQuery(getSettings) ?? DEFAULT_SETTINGS
@@ -147,11 +162,13 @@ export default function TodayScreen({ logOpen, onBackFromLog, onLogged, onOpenSe
   const logOneTap = async (food: Food) => {
     const undoLog = await logUsual(food, date, mealForNow())
     say(loggedWords(undoLog), undoLog)
+    setSheet(null)
     onLogged()
   }
 
   const logShortcutTap = async (shortcut: Shortcut) => {
     say(`Logged ${shortcut.name}`, await logShortcut(shortcut, date))
+    onLogged()
   }
 
   const hideShortcut = async (shortcut: Shortcut) => {
@@ -240,124 +257,165 @@ export default function TodayScreen({ logOpen, onBackFromLog, onLogged, onOpenSe
     )
   }
 
+  const showEaten = settings.summaryView === 'eaten'
+  const canSelect = entries.some((e) => !e.pending)
+  const menu: (MenuItem | false)[] = [
+    { label: 'Find a food', icon: <SearchIcon />, onPick: onOpenSearch },
+    { label: 'My foods, meals and recipes', icon: <ListIcon />, onPick: () => openScreen('foods') },
+    { label: 'Copy yesterday', icon: <CopyIcon />, onPick: () => void copy() },
+    canSelect && { label: 'Select foods', icon: <SelectIcon />, onPick: () => setSelected(new Set()) },
+    canSelect && { label: 'Save as a meal', icon: <SaveMealIcon />, onPick: () => setSheet({ kind: 'pickMeal' }) },
+    { label: 'Go to a day', icon: <CalendarIcon />, onPick: () => setSheet({ kind: 'day' }) },
+    settings.calories > 0 && { label: 'How much can I have?', icon: <CalculateIcon />, onPick: () => openCoach({ solver: null }) },
+    { label: 'Log weight', icon: <ScaleIcon />, onPick: () => setSheet({ kind: 'weight' }) },
+    { label: 'Vitamins and pills', icon: <PillIcon />, onPick: openNutrients },
+    { label: showEaten ? "Show what's left" : 'Show eaten, not left', icon: <SwapIcon />, onPick: () => void saveSettings({ summaryView: showEaten ? 'remaining' : 'eaten' }) },
+  ]
+
+  /** The quieter things about the day, under its food. */
+  const more = (
+    <div className="space-y-2 empty:hidden">
+      {date === today && (desktop || !fasting.mode) && <FastingCard s={fasting} onOpen={onOpenFasting} />}
+      {date === today && settings.fatFastMode && <FatShareLine entries={entries} />}
+      {fasting.mode && <TimesYouAte entries={entries} s={fasting} today={date === today} />}
+      {date === today && !settings.coach?.on && <CoachedRow />}
+      <MoreNutrients entries={entries} settings={settings} />
+      <NutrientsToday entries={entries} settings={settings} date={date} />
+      {health && <HealthToday health={health} />}
+    </div>
+  )
+  /** One-tap foods and saved meals: in More ways to log on the phone, beside the day's food on a computer. */
+  const usuals = (
+    <div className="space-y-6">
+      <UsualsGrid
+        usuals={usualsList}
+        onLog={(f) => void logOneTap(f)}
+        onStar={(f) => void toggleFavorite(f)}
+        timedFor={habits?.timed ? habits.slot : undefined}
+        shortcuts={habits?.shortcuts ?? []}
+        onShortcut={(s) => void logShortcutTap(s)}
+        onHide={(s) => void hideShortcut(s)}
+        onManage={() => setSheet({ kind: 'manage' })}
+      />
+      <SavedMealsBar
+        date={date}
+        onLogged={(m, undoLog) => {
+          say(`Logged ${m.name}`, undoLog)
+          onLogged()
+        }}
+        onMessage={say}
+      />
+    </div>
+  )
+
   return (
     <div>
       <ScreenHeader
-        eyebrow={formatLongDate(date)}
         title={dayHeading(date)}
-        subtitle={<SyncBadge />}
+        subtitle={date === today ? <SyncBadge quiet /> : formatLongDate(date)}
         right={
-          <div className="flex shrink-0 items-center gap-2">
-            {date !== today && <LinkButton onClick={() => setDate(today)}>Today</LinkButton>}
-            <button aria-label="Search" onClick={onOpenSearch} className={`${dayButton} desk:hidden`}>
-              <SearchIcon />
-            </button>
-            <button aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))} className={dayButton}>
-              <ChevronLeftIcon />
-            </button>
-            <button aria-label="Next day" onClick={() => setDate(shiftDate(date, 1))} className={dayButton}>
-              <ChevronRightIcon />
-            </button>
-            <button aria-label="Settings" onClick={onOpenSettings} className={`${dayButton} relative desk:hidden`}>
-              <GearIcon />
-              {backupTrouble && <TroubleDot className="absolute top-1.5 right-1.5" />}
-            </button>
+          <div className="flex shrink-0 items-center">
+            {date !== today && <LinkButton onClick={() => setDate(today)} className="px-2">Today</LinkButton>}
+            {desktop && (
+              <>
+                <button aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))} className={dayButton}>
+                  <ChevronLeftIcon />
+                </button>
+                <button aria-label="Next day" onClick={() => setDate(shiftDate(date, 1))} className={dayButton}>
+                  <ChevronRightIcon />
+                </button>
+              </>
+            )}
+            <MenuButton onClick={() => setSheet({ kind: 'menu' })} />
+            <AccountButton />
           </div>
         }
       />
+      {!desktop && <WeekStrip date={date} onPick={setDate} />}
 
-      <div className="px-page pt-4 empty:hidden desk:max-w-sm">
+      <div className="px-page pb-2 empty:hidden desk:max-w-sm">
         <ClientsSwitch />
       </div>
-      {desktop && <div className="px-page pt-6">{summary('row')}</div>}
-      <div className="space-y-section px-page pt-4 desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] desk:items-start desk:gap-6 desk:space-y-0 desk:pt-6">
-        <div className="space-y-section desk:sticky desk:top-19 desk:order-last desk:-m-1 desk:max-h-[calc(100vh-6rem)] desk:overflow-y-auto desk:p-1">
-          <div className="space-y-3">
+      {desktop && <div className="px-page pt-2">{summary('row')}</div>}
+      <div className="px-page desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] desk:items-start desk:gap-6 desk:pt-6">
+        <div className="space-y-4">
+          {/* Fasting mode: Today leads with the fast. */}
+          {!desktop && date === today && fasting.mode && <FastingCard s={fasting} onOpen={onOpenFasting} />}
+          {!desktop && summary('card')}
+          <div className="space-y-2 empty:hidden">
             <UpdateBanner />
             {date === today && <UsualBrandsCard onMessage={say} />}
-            {date === today && <FastingCard s={fasting} onOpen={onOpenFasting} />}
-            {date === today && settings.fatFastMode && <FatShareLine entries={entries} />}
-            {fasting.mode && <TimesYouAte entries={entries} s={fasting} today={date === today} />}
-            {!desktop && summary('card')}
-            {date === today && <CoachToday settings={settings} say={say} />}
+            {date === today && <CoachToday settings={settings} />}
             <PlannedMeals date={date} say={say} />
-            {date === today && !settings.coach?.on && <CoachedRow />}
-            <MoreNutrients entries={entries} settings={settings} />
-            {health && <HealthToday health={health} />}
-            <QuickLog
-              text={query}
-              onTextChange={setQuery}
-              onSubmit={(t) => void submitText(t)}
-              onBarcode={() => setSheet({ kind: 'scanner' })}
-              onPhoto={() => photoInput.current?.click()}
-              onMore={() => setSheet({ kind: 'more' })}
-              suggestions={logOpen ? undefined : foodSuggestions}
-              onScanFood={(food) => setSheet({ kind: 'food', food })}
+          </div>
+          <section>
+            <SectionTitle action={selected && <LinkButton onClick={() => setSelected(null)}>Done</LinkButton>}>{date === today ? 'Eaten today' : 'Eaten'}</SectionTitle>
+            <EntryList
+              entries={entries}
+              onEdit={(entry) => setSheet({ kind: 'edit', entry })}
+              onDelete={(e) => void removeEntry(e)}
+              onSaveMeal={(meal, items) => setSheet({ kind: 'saveMeal', meal, items })}
+              onAddFood={(meal) => setSheet({ kind: 'pickFor', meal })}
+              selected={selected ?? undefined}
+              onToggle={(e) =>
+                setSelected((s) => {
+                  const next = new Set(s)
+                  if (next.has(e.id!)) next.delete(e.id!)
+                  else next.add(e.id!)
+                  return next
+                })
+              }
             />
-          </div>
-
-          <UsualsGrid
-            usuals={usualsList}
-            onLog={(f) => void logOneTap(f)}
-            onStar={(f) => void toggleFavorite(f)}
-            timedFor={habits?.timed ? habits.slot : undefined}
-            shortcuts={habits?.shortcuts ?? []}
-            onShortcut={(s) => void logShortcutTap(s)}
-            onHide={(s) => void hideShortcut(s)}
-            onManage={() => setSheet({ kind: 'manage' })}
-          />
-
-          <SavedMealsBar date={date} onLogged={(m, undoLog) => say(`Logged ${m.name}`, undoLog)} onMessage={say} />
+          </section>
+          {!desktop && more}
         </div>
-
-        <section>
-          <SectionTitle
-            action={
-              <div className="flex items-center gap-4">
-                {entries.some((e) => !e.pending) && <LinkButton onClick={() => setSelected(selected ? null : new Set())}>{selected ? 'Done' : 'Select'}</LinkButton>}
-                {!selected && <LinkButton onClick={() => void copy()}>Copy yesterday</LinkButton>}
-              </div>
-            }
-          >
-            {date === today ? "Today's food" : 'Food logged'}
-          </SectionTitle>
-          <EntryList
-            entries={entries}
-            onEdit={(entry) => setSheet({ kind: 'edit', entry })}
-            onDelete={(e) => void removeEntry(e)}
-            onSaveMeal={(meal, items) => setSheet({ kind: 'saveMeal', meal, items })}
-            onAddFood={(meal) => setSheet({ kind: 'pickFor', meal })}
-            selected={selected ?? undefined}
-            onToggle={(e) =>
-              setSelected((s) => {
-                const next = new Set(s)
-                if (next.has(e.id!)) next.delete(e.id!)
-                else next.add(e.id!)
-                return next
-              })
-            }
-          />
-          <div className="mt-section">
-            <NutrientsToday entries={entries} settings={settings} date={date} />
+        {desktop && (
+          <div className="space-y-6">
+            {usuals}
+            {more}
           </div>
-        </section>
+        )}
       </div>
 
-      {logOpen && (
+      {!desktop && !logOpen && !selected && (
+        <MainAction>
+          <BigButton onClick={onLog}>
+            <PlusIcon />
+            Log food
+          </BigButton>
+        </MainAction>
+      )}
+
+      {logOpen && date === today && !waysOpen && (
+        <ChatScreen
+          onClose={onBackFromLog}
+          focusOnOpen={typeNow}
+          onUsuals={() => setSheet({ kind: 'usuals' })}
+          onSearch={onOpenSearch}
+          onRecipe={() => setSheet({ kind: 'recipe' })}
+          onQuickAdd={() => setSheet({ kind: 'quick', name: '' })}
+          onWays={() => setWaysOpen(true)}
+        />
+      )}
+      {logOpen && (date !== today || waysOpen) && (
         <LogScreen
           text={query}
           onTextChange={setQuery}
           otherDay={date === today ? undefined : formatLongDate(date)}
           suggestions={foodSuggestions}
-          onBack={onBackFromLog}
+          onBack={() => (waysOpen ? setWaysOpen(false) : onBackFromLog())}
           onSubmit={(t) => void submitText(t)}
           onPhoto={() => photoInput.current?.click()}
           onScan={() => setSheet({ kind: 'scanner' })}
+          onScanFood={(food) => setSheet({ kind: 'food', food })}
           onLabel={() => setSheet({ kind: 'label' })}
           onRecipe={() => setSheet({ kind: 'recipe' })}
           onSearch={onOpenSearch}
-          onUsuals={() => setSheet({ kind: 'usuals' })}
-          onFasting={onOpenFasting}
+          onQuickAdd={() => {
+            setSheet({ kind: 'quick', name: query.trim() })
+            setQuery('')
+          }}
+          usuals={usuals}
         />
       )}
 
@@ -429,16 +487,33 @@ export default function TodayScreen({ logOpen, onBackFromLog, onLogged, onOpenSe
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet?.kind === 'more' && (
-        <MoreWaysSheet
-          onQuickAdd={() => {
-            setSheet({ kind: 'quick', name: query.trim() })
-            setQuery('')
-          }}
-          onRecipe={() => setSheet({ kind: 'recipe' })}
-          onSearch={onOpenSearch}
-          onClose={() => setSheet(null)}
-        />
+      {sheet?.kind === 'menu' && <MenuSheet items={menu} onClose={() => setSheet((now) => (now?.kind === 'menu' ? null : now))} />}
+      {sheet?.kind === 'weight' && <LogWeightSheet onClose={() => setSheet(null)} say={say} />}
+      {sheet?.kind === 'day' && (
+        <Sheet title="Go to a day" onClose={() => setSheet(null)}>
+          <label className={labelClass}>
+            Day
+            <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${inputClass} mt-1`} />
+          </label>
+          <Button onClick={() => setSheet(null)} className="mt-4">
+            Show this day
+          </Button>
+        </Sheet>
+      )}
+      {sheet?.kind === 'pickMeal' && (
+        <Sheet title="Save which meal?" onClose={() => setSheet(null)}>
+          <div className="space-y-2">
+            {MEALS.map((meal) => {
+              const items = entries.filter((e) => e.meal === meal && !e.pending)
+              if (!items.length) return null
+              return (
+                <Button key={meal} variant="soft" onClick={() => setSheet({ kind: 'saveMeal', meal, items })}>
+                  {MEAL_NAMES[meal]}, {items.length} {items.length === 1 ? 'food' : 'foods'}
+                </Button>
+              )
+            })}
+          </div>
+        </Sheet>
       )}
       {sheet?.kind === 'edit' && (
         <FoodSheet
@@ -548,14 +623,9 @@ export default function TodayScreen({ logOpen, onBackFromLog, onLogged, onOpenSe
       )}
       {sheet?.kind === 'manage' && <UsualsManage onClose={() => setSheet(null)} />}
       {sheet?.kind === 'usuals' && (
-        <UsualsSheet
-          usuals={usualsList}
-          onLog={(food) => {
-            setSheet(null)
-            void logOneTap(food)
-          }}
-          onClose={() => setSheet(null)}
-        />
+        <Sheet title="One tap to log" onClose={() => setSheet(null)}>
+          {usuals}
+        </Sheet>
       )}
       <input
         ref={photoInput}

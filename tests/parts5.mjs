@@ -7,7 +7,7 @@ export async function part5({ tag, seed, click, text, ev, check, wait }) {
       const out=u.includes('front')?{front:{name:'Oat Crunch '+window.__sent.length,brand:'Acme'}}:{label:{name:'Oat Crunch',servingGrams:40,calories:150+window.__sent.length,protein:5,carbs:27,fat:3}};return new Response(JSON.stringify(out),{status:200,headers:{'Content-Type':'application/json'}})}
     return f(u,o)}})()`)
   const attach = (name) => ev(`new Promise(async(done)=>{const c=document.createElement('canvas');c.width=3000;c.height=4000;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,3000,4000);x.fillStyle='#000';x.font='40px sans-serif';for(let i=0;i<90;i++)x.fillText('Total fat 3 g small print line '+i,100,60+i*44);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));const d=new DataTransfer();d.items.add(new File([b],${JSON.stringify(name)},{type:'image/jpeg'}));const i=document.querySelector('input[aria-label="Photo"]');i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}));done(true)})`)
-  await click('Scan a nutrition label'); await wait(500)
+  await click('Nutrition label'); await wait(500)
   check(`${tag}: the backup offers the camera or the gallery`, !(await ev(`document.querySelector('input[aria-label="Photo"]').hasAttribute('capture')`)))
   await click('Take Product front photo'); await attach('front.jpg'); await wait(1500)
   await click('Take Nutrition Facts photo'); await attach('label.jpg'); await wait(1500)

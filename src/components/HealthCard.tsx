@@ -72,12 +72,10 @@ export default function HealthCard() {
       .finally(() => setBusy(false))
   }
 
-  const title = <h2 className="text-title font-extrabold tracking-tight">Health Connect</h2>
 
   if (state !== 'available') {
     return (
       <Card className="space-y-3 p-card">
-        {title}
         {state === 'old_app' ? (
           <p className="text-sm text-muted">Update the app to use Health Connect. If no update is offered, tap Check for updates below.</p>
         ) : state === 'needs_app' ? (
@@ -97,7 +95,6 @@ export default function HealthCard() {
   if (!link) {
     return (
       <Card className="space-y-3 p-card">
-        {title}
         <p className="text-sm text-muted">Each phone has one owner. Only that person's diary goes to Health Connect.</p>
         {people.length > 1 && (
           <label className={labelClass}>
@@ -125,7 +122,6 @@ export default function HealthCard() {
   if (link.ownerId !== me) {
     return (
       <Card className="space-y-2 p-card">
-        {title}
         <p className="text-sm text-muted">This phone is connected for {ownerName(link.ownerId)}. Only their diary goes to Health Connect.</p>
       </Card>
     )
@@ -133,7 +129,6 @@ export default function HealthCard() {
 
   return (
     <Card className="space-y-3 p-card">
-      {title}
       <p className="text-sm text-muted">{link.lastSyncAt ? `Last sync: ${when(link.lastSyncAt)}.` : 'Not synced yet.'}</p>
       <Choices chosen={link.share} onChange={(kinds) => run(async () => setResult(await chooseShare(link, kinds)))} />
       <Refused share={result && result.length < link.share.length ? result : null} />
@@ -171,7 +166,7 @@ export default function HealthCard() {
         </Button>
       </div>
       {leaving && (
-        <div className="space-y-2 rounded-control border border-line p-3">
+        <div className="space-y-2 rounded-control bg-soft p-3">
           <p className="text-sm">What should happen to the food this app already wrote to Health Connect?</p>
           <Button variant="soft" size="md" disabled={busy} onClick={() => run(() => disconnectHealth(false))} className="w-full">
             Keep it in Health Connect

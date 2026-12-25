@@ -36,7 +36,7 @@ check('recipes are tagged in search', t.includes('Recipe'))
 check('draft recipes are tagged as incomplete', t.includes('Draft – numbers incomplete'))
 check('the search box has the two small buttons', (await scanButtons()) === '1/1')
 const size = await ev(`(()=>{const b=document.querySelector('button[aria-label="Scan a barcode"]').getBoundingClientRect();const i=document.querySelector('input[aria-label="Search for a food"]').getBoundingClientRect();return {w:b.width,h:b.height,inside:b.right<=i.right&&b.top>=i.top&&b.bottom<=i.bottom}})()`)
-check('they are small and sit inside the box', size.w <= 32 && size.h <= 32 && size.inside, size)
+check('they are big enough to tap and sit inside the box', size.w >= 44 && size.h >= 44 && size.inside, size)
 await shot('01-search-tags')
 
 // ---- Barcode from Search: a found product fills it
@@ -77,9 +77,9 @@ check('closing it leaves the box as it was', (await field('Name'))?.startsWith('
 await click('Close'); await click('Close')
 
 // ---- The main box and the food picker
-await click('Today'); await wait(300)
-check('the main box has the two small buttons', (await ev(`!!document.querySelector('input[aria-label="What did you eat?"]').parentElement.querySelector('button[aria-label="Scan a nutrition label"]')`)))
-await click('Add food to Lunch'); await wait(300)
+await click('Ways to log'); await wait(300)
+check('the box for a list has the two small buttons', (await ev(`!!document.querySelector('input[aria-label="What did you eat?"]').parentElement.querySelector('button[aria-label="Scan a nutrition label"]')`)))
+await click('Today'); await click('Add food to Lunch'); await wait(300)
 check('the food picker has the two small buttons', (await ev(`!!document.querySelector('input[aria-label="Find a food"]').parentElement.querySelector('button[aria-label="Scan a barcode"]')`)))
 await click('Close')
 await shot('03-today-box')

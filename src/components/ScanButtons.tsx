@@ -11,18 +11,18 @@ import { lookupBarcode } from '../services/foods.ts'
 type Mode = { kind: 'barcode' } | { kind: 'label'; barcode?: string } | { kind: 'trouble'; code: string } | null
 
 /** Room to leave at the end of a box for the two buttons. */
-export const scanRoom = 'pr-20!'
+export const scanRoom = 'pr-24!'
 
 /** Room at the end of a box for its small buttons: the clear button when there's text, and the two scan buttons. */
-export const roomFor = (hasText: boolean, scan = true): string => (scan ? (hasText ? 'pr-29!' : 'pr-20!') : hasText ? 'pr-11!' : '')
+export const roomFor = (hasText: boolean, scan = true): string => (scan ? (hasText ? 'pr-35!' : 'pr-24!') : hasText ? 'pr-13!' : '')
 
-const small = 'flex size-8 shrink-0 items-center justify-center rounded-full bg-soft text-brand'
+const small = 'flex size-11 shrink-0 items-center justify-center rounded-full text-muted'
 
 /** A small × that empties a box. It keeps the cursor in the box, so typing can start again at once. */
 export function ClearButton({ onClear, label = 'Clear' }: { onClear: () => void; label?: string }) {
   return (
     <button type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={onClear} className={small}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
         <path d="M6 6l12 12M18 6L6 18" />
       </svg>
     </button>

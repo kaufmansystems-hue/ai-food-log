@@ -3,8 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import FoodPicker from './FoodPicker.tsx'
 import LoadingWords from './LoadingWords.tsx'
 import Sheet from './Sheet.tsx'
-import { ArrowLeftIcon } from './icons.tsx'
-import { Button, DeskScrim, deskWindow, inputClass, labelClass } from './ui.tsx'
+import { Switch } from './FastRing.tsx'
+import { Button, DeskScrim, deskWindow, inputClass, labelClass, TopBar } from './ui.tsx'
 import { getSettings, saveSettings, type Food, type UsualBrand } from '../services/db.ts'
 import { foodById } from '../services/myFoods.ts'
 import { problemText } from '../services/problems.ts'
@@ -19,7 +19,7 @@ interface Props {
 
 const foodName = (f: Pick<Food, 'name' | 'brand'>): string => (f.brand ? `${f.name} (${f.brand})` : f.name)
 const usualWords = (b: UsualBrand): string => `${b.food}, ${b.amount}`
-const checkClass = 'flex size-9 shrink-0 items-center justify-center rounded-full'
+const checkClass = 'flex size-11 shrink-0 items-center justify-center rounded-full'
 
 /** "Your usual brands": the review after learning, and the list I can edit anytime. */
 export default function UsualBrandsScreen({ learn = false, onClose }: Props) {
@@ -32,14 +32,11 @@ export default function UsualBrandsScreen({ learn = false, onClose }: Props) {
         role="dialog"
         aria-label="Your usual brands"
         className={`fixed inset-0 z-45 mx-auto md:max-w-app overflow-y-auto bg-page px-page text-ink ${deskWindow}`}
-        style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+        style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
       >
-        <header className="flex h-10 items-center gap-3">
-          <button onClick={() => onClose()} aria-label="Back" className="flex size-10 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-ink">
-            <ArrowLeftIcon />
-          </button>
-          <h1 className="text-title font-extrabold tracking-tight">Your usual brands</h1>
-        </header>
+        <div className="-mx-page">
+          <TopBar title="Your usual brands" onBack={() => onClose()} />
+        </div>
         {reviewing ? <Review onDone={onClose} /> : <Manage onLearn={() => setReviewing(true)} />}
       </div>
     </>
@@ -79,14 +76,14 @@ function Review({ onDone }: { onDone: (message?: string) => void }) {
       ) : (
         <>
           {!p.changed.length && !p.same.length && (
-            <p className="mt-4 rounded-card border border-line bg-card p-card text-sm text-muted">
+            <p className="mt-4 rounded-card bg-card p-card text-sm text-muted">
               Nothing to learn yet. A food needs to be eaten at least 3 times in the last month, and logged from a saved food, to become a usual brand.
             </p>
           )}
           {!!p.changed.length && (
             <section aria-label="Changed" className="mt-4">
-              <h2 className="mb-2 text-eyebrow font-bold uppercase tracking-wider text-muted">Changed</h2>
-              <ul className="divide-y divide-line rounded-card border border-line bg-card">
+              <h2 className="mb-2 text-eyebrow font-bold text-muted">Changed</h2>
+              <ul className=" rounded-card bg-card">
                 {p.changed.map((c, i) => {
                   const on = accepted[i]
                   const set = (v: boolean) => setAccepted(accepted.map((a, k) => (k === i ? v : a)))
@@ -102,10 +99,10 @@ function Review({ onDone }: { onDone: (message?: string) => void }) {
                         )}
                         {c.was?.byHand && !on && <p className="text-xs text-muted">You set this one yourself, so it stays unless you accept.</p>}
                       </div>
-                      <button onClick={() => set(false)} aria-pressed={!on} aria-label={`Undo ${c.next.label}`} className={`h-9 shrink-0 rounded-control border px-3 text-sm font-bold ${on ? 'border-line bg-card text-ink' : 'border-edge bg-soft text-ink'}`}>
+                      <button onClick={() => set(false)} aria-pressed={!on} aria-label={`Undo ${c.next.label}`} className={`h-11 shrink-0 rounded-control px-3 text-sm font-bold ${on ? 'bg-soft text-ink' : 'border-edge bg-soft text-ink'}`}>
                         Undo
                       </button>
-                      <button onClick={() => set(true)} aria-pressed={on} aria-label={`Accept ${c.next.label}`} className={`${checkClass} ${on ? 'bg-brand text-card' : 'border border-line bg-card text-brand'}`}>
+                      <button onClick={() => set(true)} aria-pressed={on} aria-label={`Accept ${c.next.label}`} className={`${checkClass} ${on ? 'bg-brand text-on-brand' : 'bg-card text-brand'}`}>
                         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M5 12.5l4.5 4.5L19 7.5" />
                         </svg>
@@ -118,8 +115,8 @@ function Review({ onDone }: { onDone: (message?: string) => void }) {
           )}
           {!!p.same.length && (
             <section aria-label="No change" className="mt-5">
-              <h2 className="mb-2 text-eyebrow font-bold uppercase tracking-wider text-muted">No change</h2>
-              <ul className="divide-y divide-line rounded-card border border-line bg-card">
+              <h2 className="mb-2 text-eyebrow font-bold text-muted">No change</h2>
+              <ul className=" rounded-card bg-card">
                 {p.same.map((b) => (
                   <li key={b.key} className="flex items-baseline justify-between gap-3 px-card py-3">
                     <span className="font-bold">{b.label}</span>
@@ -185,23 +182,15 @@ function Manage({ onLearn }: { onLearn: () => void }) {
   return (
     <div className="space-y-4 pt-3">
       <p className="text-sm text-muted">Fuel Log assumes these when you're not specific, and always shows it did.</p>
-      <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-card p-card">
+      <div className="flex items-center justify-between gap-3 rounded-card bg-card p-card">
         <div>
           <p className="font-bold">Use my usual brands</p>
           <p className="text-xs text-muted">{off ? "Off. General foods are looked up as you say them." : 'On. "Bread" means your usual bread.'}</p>
         </div>
-        <button
-          role="switch"
-          aria-checked={!off}
-          aria-label="Use my usual brands"
-          onClick={() => void saveSettings({ usualBrandsOff: !off })}
-          className={`flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 ${!off ? 'justify-end bg-accent' : 'justify-start bg-edge'}`}
-        >
-          <span className="size-6 rounded-full bg-card shadow-card" />
-        </button>
+        <Switch on={!off} label="Use my usual brands" onChange={() => void saveSettings({ usualBrandsOff: !off })} />
       </div>
       {list.length ? (
-        <ul aria-label="Usual brands" className="divide-y divide-line rounded-card border border-line bg-card">
+        <ul aria-label="Usual brands" className=" rounded-card bg-card">
           {list.map((b, i) => (
             <li key={b.key} className="flex items-center gap-3 px-card py-3">
               <div className="min-w-0 flex-1">
@@ -209,17 +198,17 @@ function Manage({ onLearn }: { onLearn: () => void }) {
                 <p className="text-sm text-muted">{usualWords(b)}</p>
                 {b.second && <p className="text-xs text-muted">Also: {b.second.food}</p>}
               </div>
-              <button onClick={() => void open(i)} aria-label={`Edit ${b.label}`} className="h-9 rounded-control border border-line px-3 text-sm font-bold">
+              <button onClick={() => void open(i)} aria-label={`Edit ${b.label}`} className="h-11 rounded-control bg-soft px-3 text-sm font-bold">
                 Edit
               </button>
-              <button onClick={() => void remove(i)} aria-label={`Remove ${b.label}`} className="h-9 rounded-control px-2 text-sm font-bold text-danger">
+              <button onClick={() => void remove(i)} aria-label={`Remove ${b.label}`} className="h-11 rounded-control px-2 text-sm font-bold text-danger">
                 Remove
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-card border border-line bg-card p-card text-sm text-muted">No usual brands yet. Learn them from your last month, or add one yourself.</p>
+        <p className="rounded-card bg-card p-card text-sm text-muted">No usual brands yet. Learn them from your last month, or add one yourself.</p>
       )}
       <div className="flex gap-2">
         <Button variant="soft" size="md" onClick={() => void open(null)} className="flex-1">

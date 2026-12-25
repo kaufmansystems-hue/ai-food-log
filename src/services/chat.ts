@@ -388,7 +388,7 @@ async function usualDraft(meal: Meal): Promise<boolean> {
   const meals = await db.meals.toArray()
   const usual = meals.find((m) => m.name.toLowerCase().includes(meal)) ?? meals.find((m) => m.meal === meal)
   if (!usual) {
-    await say(`You don't have a saved ${meal} yet. Tell me what you had, and once it's logged you can save it as a meal from Today in Classic.`)
+    await say(`You don't have a saved ${meal} yet. Tell me what you had, and once it's logged you can save it as a meal from the three dots on Today.`)
     return true
   }
   const rows = mealRows(usual)

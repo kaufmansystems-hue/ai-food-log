@@ -110,7 +110,7 @@ check('Name box: Describe it fills in the AI estimate', (await ev(`[...document.
 await click('Close')
 
 // ---- Leftovers from earlier searches: only counted
-await click('Settings'); await wait(500)
+await click('Settings'); await click('Your data'); await wait(500)
 t = await ev(`document.querySelector('[aria-label="Unused search results"]')?.innerText ?? ''`)
 // The two old leftovers were removed when the app opened; Cheerios, picked above but closed without logging, is counted.
 check('Settings counts unused saved search results on this device', /: 1\./.test(t), t)
@@ -151,7 +151,7 @@ for (const size of [PHONE, DESKTOP]) {
   check(`${tag}: Search: no × while empty`, !(await xIn(search)).shown)
   await typeIn(search, 'chicken'); await wait(900)
   let x = await xIn(search)
-  check(`${tag}: Search: × appears, left of the scan icons, inside the box, small, with a label`, x.shown && x.left && x.inside && x.w <= 32 && x.label === 'Clear the search', x)
+  check(`${tag}: Search: × appears, left of the scan icons, inside the box, big enough to tap, with a label`, x.shown && x.left && x.inside && x.w >= 44 && x.label === 'Clear the search', x)
   let after = await clearIn(search)
   check(`${tag}: Search: one tap clears it and keeps the cursor there`, after.value === '' && after.focused, after)
   check(`${tag}: Search: the results go`, !(await listed()).includes('Chicken'))

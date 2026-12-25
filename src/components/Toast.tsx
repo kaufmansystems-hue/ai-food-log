@@ -41,12 +41,12 @@ export function Toast({ toast, onUndo }: { toast: ToastState | null; onUndo: (un
   return (
     <div
       role="status"
-      className="fixed inset-x-4 z-60 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-control border border-line bg-card px-4 py-3 text-sm text-ink shadow-toast desk:bottom-6!"
-      style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+      className="fixed inset-x-4 z-60 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-full bg-ink px-5 py-3 text-sm text-(--g-bg) shadow-toast desk:bottom-6!"
+      style={{ bottom: 'calc(var(--toast-up, 11.5rem) + env(safe-area-inset-bottom))' }}
     >
       <span className="min-w-0 truncate">{message}</span>
       {undo && (
-        <button onClick={() => onUndo(undo)} className="shrink-0 font-bold text-accent underline">
+        <button onClick={() => onUndo(undo)} className="shrink-0 font-medium text-(--g-toast-link)">
           Undo
         </button>
       )}
@@ -59,10 +59,10 @@ export function WaitToast({ label }: { label: string | null }) {
   if (!label) return null
   return (
     <div
-      className="fixed inset-x-4 z-60 mx-auto flex max-w-sm items-center rounded-control border border-line bg-card px-4 py-3 shadow-toast desk:bottom-6!"
-      style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+      className="fixed inset-x-4 z-60 mx-auto on-page flex max-w-sm items-center rounded-full bg-card px-4 py-3 shadow-toast desk:bottom-6!"
+      style={{ bottom: 'calc(var(--toast-up, 11.5rem) + env(safe-area-inset-bottom))' }}
     >
-      <LoadingWords label={label} variant="inline" className="" />
+      <LoadingWords label={label} variant="inline"  />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import LoadingWords from './LoadingWords.tsx'
 import { useRef, useState } from 'react'
-import { Button, Card } from './ui.tsx'
-import { PlusIcon } from './icons.tsx'
+import { Button } from './ui.tsx'
+import { BreakfastIcon, CheckIcon, DinnerIcon, LunchIcon, PlusIcon, SnackIcon, TrashIcon } from './icons.tsx'
 import { MEALS, type Entry, type Meal } from '../services/db.ts'
 import { useDesktop } from '../services/desktop.ts'
 import { formatTime, timeOfEntry } from '../services/mealTimes.ts'
@@ -26,73 +26,127 @@ const MEAL_LABEL: Record<Meal, string> = {
   snack: 'Snacks',
 }
 
+/** The same meal always gets the same color and picture. The names are written out so Tailwind keeps them. */
+const MEAL_LOOK: Record<Meal, { surface: string; Icon: typeof SnackIcon }> = {
+  breakfast: { surface: 'on-yellow', Icon: BreakfastIcon },
+  lunch: { surface: 'on-green', Icon: LunchIcon },
+  dinner: { surface: 'on-teal', Icon: DinnerIcon },
+  snack: { surface: 'on-purple', Icon: SnackIcon },
+}
+
+const OPEN_KEY = 'food-log-meals-open'
+/** Which meals are open to show each food. Remembered on this device. */
+const readOpen = (): Meal[] => {
+  try {
+    return MEALS.filter((m) => (localStorage.getItem(OPEN_KEY) ?? '').split(',').includes(m))
+  } catch {
+    return []
+  }
+}
+
+/** The day's food: one colored block a meal, which opens to show its foods. On a computer they are always open. */
 export default function EntryList({ entries, onEdit, onDelete, onSaveMeal, onAddFood, selected, onToggle }: Props) {
   const selecting = !!selected && !!onToggle
   const desktop = useDesktop()
-  if (!entries.length && !onAddFood) {
-    return <p className="py-6 text-center text-sm text-muted">Nothing logged yet. Type what you ate above.</p>
+  const [open, setOpen] = useState(readOpen)
+  const toggle = (meal: Meal) => {
+    const next = open.includes(meal) ? open.filter((m) => m !== meal) : [...open, meal]
+    setOpen(next)
+    try {
+      localStorage.setItem(OPEN_KEY, next.join(','))
+    } catch {
+      // Remembering is only a convenience.
+    }
   }
+  const empty = MEALS.filter((m) => !entries.some((e) => e.meal === m))
   return (
-    <div className="space-y-4">
-      {!entries.length && <p className="pt-2 text-center text-sm text-muted">Nothing logged yet. Type what you ate above, or add a food to a meal.</p>}
+    <div className="space-y-2">
+      {!entries.length && <p className="py-3 text-base text-muted">Nothing logged yet. Tap Log food and say what you ate.</p>}
       {MEALS.map((meal) => {
         const items = entries.filter((e) => e.meal === meal).sort((a, b) => timeOfEntry(a).localeCompare(timeOfEntry(b)))
-        if (!items.length && !onAddFood) return null
+        if (!items.length) return null
         const saveable = items.filter((e) => !e.pending)
+        const { surface, Icon } = MEAL_LOOK[meal]
+        const shown = desktop || selecting || open.includes(meal)
+        const head = (
+          <>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-soft text-(--g-text)">
+              <Icon filled />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-name font-medium">{MEAL_LABEL[meal]}</span>
+              <span className="block truncate text-sm">
+                {sumMacros(items).calories.toLocaleString()} cal{shown ? '' : `, ${items.map((e) => e.name.split(',')[0]).join(', ')}`}
+              </span>
+            </span>
+            <span className="shrink-0 self-start pt-1.5 text-xs">{formatTime(timeOfEntry(items[0]))}</span>
+          </>
+        )
         return (
-          <section key={meal}>
-            <div className="flex items-center justify-between pb-2">
-              <h2 className="text-eyebrow font-bold uppercase tracking-wider text-muted">{MEAL_LABEL[meal]}</h2>
-              <div className="flex items-center gap-3 text-xs text-muted">
-                {saveable.length > 0 && !selecting && (
-                  <Button variant="soft" size="sm" onClick={() => onSaveMeal(meal, saveable)}>
-                    Save as meal
-                  </Button>
-                )}
-                {items.length > 0 && <span className="font-semibold uppercase tabular-nums tracking-wide">{sumMacros(items).calories} kcal</span>}
-              </div>
-            </div>
-            <Card className="overflow-hidden">
-              <ul className="divide-y divide-line">
-                {items.map((e) =>
-                  selecting ? (
-                    <li key={e.id}>
-                      <SelectRow entry={e} ticked={selected!.has(e.id!)} onTap={() => onToggle!(e)} />
-                    </li>
-                  ) : desktop ? (
-                    <li key={e.id} className="flex items-center bg-card">
-                      <div className="min-w-0 flex-1">
+          <section key={meal} aria-label={MEAL_LABEL[meal]} className={`${surface} overflow-hidden rounded-card bg-card text-ink`}>
+            {desktop || selecting ? (
+              <div className="flex min-h-18 items-center gap-3 px-4 py-3">{head}</div>
+            ) : (
+              <button onClick={() => toggle(meal)} aria-expanded={shown} aria-label={`${MEAL_LABEL[meal]}, ${shown ? 'hide' : 'show'} foods`} className="flex min-h-18 w-full items-center gap-3 px-4 py-3 text-left">
+                {head}
+              </button>
+            )}
+            {shown && (
+              <>
+                <ul>
+                  {items.map((e) =>
+                    selecting ? (
+                      <li key={e.id}>
+                        <SelectRow entry={e} ticked={selected!.has(e.id!)} onTap={() => onToggle!(e)} />
+                      </li>
+                    ) : desktop ? (
+                      <li key={e.id} className="flex items-center bg-card">
+                        <div className="min-w-0 flex-1">
+                          <EntryRow entry={e} onTap={() => onEdit(e)} />
+                        </div>
+                        {!e.pending && (
+                          <button onClick={() => onDelete(e)} aria-label={`Delete ${e.name}`} className="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full">
+                            <TrashIcon className="size-5" />
+                          </button>
+                        )}
+                      </li>
+                    ) : (
+                      <SwipeRow key={e.id} onDelete={() => onDelete(e)}>
                         <EntryRow entry={e} onTap={() => onEdit(e)} />
-                      </div>
-                      {!e.pending && (
-                        <button onClick={() => onDelete(e)} aria-label={`Delete ${e.name}`} className="shrink-0 py-3 pr-4 pl-1 text-sm font-bold text-danger">
-                          Delete
-                        </button>
-                      )}
-                    </li>
-                  ) : (
-                    <SwipeRow key={e.id} onDelete={() => onDelete(e)}>
-                      <EntryRow entry={e} onTap={() => onEdit(e)} />
-                    </SwipeRow>
-                  ),
+                      </SwipeRow>
+                    ),
+                  )}
+                </ul>
+                {!selecting && (
+                  <div className="flex gap-2 px-4 pt-1 pb-4">
+                    {onAddFood && (
+                      <Button variant="soft" size="md" onClick={() => onAddFood(meal)} aria-label={`Add food to ${MEAL_LABEL[meal]}`}>
+                        <PlusIcon className="size-5 shrink-0" />
+                        Add food
+                      </Button>
+                    )}
+                    {saveable.length > 0 && (
+                      <Button variant="soft" size="md" onClick={() => onSaveMeal(meal, saveable)}>
+                        Save as meal
+                      </Button>
+                    )}
+                  </div>
                 )}
-                {onAddFood && !selecting && (
-                  <li>
-                    <button
-                      onClick={() => onAddFood(meal)}
-                      aria-label={`Add food to ${MEAL_LABEL[meal]}`}
-                      className="flex w-full items-center gap-2 bg-card px-4 py-3 text-left text-sm font-bold text-brand"
-                    >
-                      <PlusIcon className="size-4 shrink-0" />
-                      Add food
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </Card>
+              </>
+            )}
           </section>
         )
       })}
+      {onAddFood && !selecting && empty.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {empty.map((meal) => (
+            <Button key={meal} variant="soft" size="md" onClick={() => onAddFood(meal)} aria-label={`Add food to ${MEAL_LABEL[meal]}`}>
+              <PlusIcon className="size-5 shrink-0" />
+              {MEAL_LABEL[meal]}
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -106,12 +160,12 @@ function EntryRow({ entry, onTap }: { entry: Entry; onTap: () => void }) {
       <div className="min-w-0">
         <div className={`truncate font-medium ${entry.pending ? 'animate-pulse text-muted' : ''}`}>
           {entry.estimate && (
-            <span className="mr-1.5 rounded bg-warn-soft px-1 py-0.5 align-middle text-[10px] font-bold text-warn">EST</span>
+            <span className="mr-1.5 rounded bg-warn-soft px-1 py-0.5 align-middle text-xs font-bold text-warn">EST</span>
           )}
           {entry.name}
         </div>
         <div className="truncate text-xs text-muted">
-          {entry.pending ? <LoadingWords label="Estimating" variant="inline" /> : `${formatTime(timeOfEntry(entry))} · ${entry.grams} g · P ${entry.protein} · C ${entry.carbs} · F ${entry.fat}`}
+          {entry.pending ? <LoadingWords label="Estimating" variant="inline" /> : `${formatTime(timeOfEntry(entry))}, ${entry.grams} g, P ${entry.protein}, C ${entry.carbs}, F ${entry.fat}`}
         </div>
       </div>
       <div className="ml-3 shrink-0 font-bold tabular-nums">{entry.pending ? '…' : entry.calories}</div>
@@ -150,7 +204,7 @@ function SwipeRow({ children, onDelete }: { children: React.ReactNode; onDelete:
 
   return (
     <li className="relative overflow-hidden bg-danger">
-      <span className="absolute inset-y-0 right-4 flex items-center text-sm font-medium text-card">Delete</span>
+      <span className="absolute inset-y-0 right-4 flex items-center text-sm font-medium text-on-danger">Delete</span>
       <div
         className="relative touch-pan-y"
         style={{ transform: `translateX(${dx}px)`, transition: start.current ? 'none' : 'transform 150ms' }}
@@ -177,13 +231,13 @@ function SelectRow({ entry, ticked, onTap }: { entry: Entry; ticked: boolean; on
       aria-label={`Select ${entry.name}`}
       disabled={entry.pending}
       onClick={onTap}
-      className={`flex w-full items-center gap-3 px-4 py-3 text-left ${ticked ? 'bg-soft' : 'bg-card'}`}
+      className={`flex w-full items-center gap-3 px-4 py-3 text-left bg-card`}
     >
-      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold ${ticked ? 'border-accent bg-accent text-card' : 'border-edge bg-card'}`}>{ticked ? '✓' : ''}</span>
+      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border-2 border-ink ${ticked ? 'bg-ink text-card' : ''}`}>{ticked && <CheckIcon className="size-4" />}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{entry.name}</span>
         <span className="block truncate text-xs text-muted">
-          {formatTime(timeOfEntry(entry))} · {entry.grams} g
+          {formatTime(timeOfEntry(entry))}, {entry.grams} g
         </span>
       </span>
       <span className="shrink-0 font-bold tabular-nums">{entry.calories}</span>

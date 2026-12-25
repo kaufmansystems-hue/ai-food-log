@@ -28,7 +28,7 @@ export default function MoreNutrients({ entries, settings }: { entries: Entry[];
   }
 
   return (
-    <div className="rounded-card border border-line bg-card px-card shadow-card">
+    <div className="rounded-card bg-card px-card">
       <button onClick={toggle} aria-expanded={open} className="flex w-full items-center justify-between py-3 text-left text-sm font-bold">
         More nutrients
         <ChevronRightIcon className={`size-4 text-muted transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} />

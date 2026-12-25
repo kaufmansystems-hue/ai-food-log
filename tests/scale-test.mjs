@@ -86,7 +86,7 @@ try {
 
   // ---------- Someone else, and socks ----------
   await click('Weigh in'); await wait(300)
-  check('the list shows body fat with the weight', /164\.2 lb\s*20\.\d% body fat · BMI/.test(await text()), await text())
+  check('the list shows body fat with the weight', /164\.2 lb\s*20\.\d% body fat, BMI/.test(await text()), await text())
   await click('Weigh with my scale'); await wait(300); await state('connected')
   await weigh(60, 0, true); await state('looking'); await wait(200)
   check('dropping off after it settles keeps the weight', (await shown()) === '132.3 lb', await shown())

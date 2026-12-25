@@ -13,12 +13,14 @@ const CHROME_BIN = process.env.CHROME_BIN ?? (WINDOWS ? 'C:/Program Files/Google
 const TEST_TIME_MS = 9 * 60_000
 
 const GROUPS = {
-  a: ['match', 'worker', 'meals', 'fastingrules', 'coachrules', 'scalerules', 'scale', 'family', 'closed', 'speech', 'time', 'habit', 'log', 'mealedit', 'recipeedit', 'scan', 'sizes', 'select', 'nutrients', 'vitaminrules', 'vitamins', 'progress', 'amounts', 'barcode', 'scanner', 'docscanner', 'fill', 'usualrules', 'usualbrands', 'search', 'searchjump'],
-  b: ['today', 'look', 'name', 'backup', 'stream', 'import', 'backups', 'fasting', 'guide', 'coach'],
-  c: ['parts', 'desk', 'chat', 'chatplus', 'chatknows', 'chatamounts', 'sync', 'words', 'importsync', 'syncbadge', 'backupsui', 'fastsync', 'coachsync', 'landing', 'movesync', 'healthcoach', 'mealplan', 'route'],
+  a: ['newlooksquare', 'match', 'worker', 'meals', 'fastingrules', 'coachrules', 'scalerules', 'scale', 'family', 'closed', 'speech', 'time', 'habit', 'log', 'mealedit', 'recipeedit', 'scan', 'sizes', 'select', 'nutrients', 'vitaminrules', 'vitamins', 'progress', 'amounts', 'barcode', 'scanner', 'docscanner', 'fill', 'usualrules', 'usualbrands', 'search', 'searchjump'],
+  b: ['newlook', 'today', 'look', 'name', 'backup', 'stream', 'import', 'backups', 'fasting', 'guide', 'coach'],
+  c: ['newlookcomputer', 'parts', 'desk', 'chat', 'chatplus', 'chatknows', 'chatamounts', 'sync', 'words', 'importsync', 'syncbadge', 'backupsui', 'fastsync', 'coachsync', 'landing', 'movesync', 'healthcoach', 'mealplan', 'route'],
 }
+/** The new-look test runs once for each size, so that no run is too long. */
+const SIZE = { newlook: 'phone', newlooksquare: 'square', newlookcomputer: 'computer' }
 const ARGS = { parts: ['1,2,3,4,5'] }
-const FILES = { meals: 'meal-rules.out.mjs', fastingrules: 'fasting-rules.out.mjs', coachrules: 'coach-rules.out.mjs', vitaminrules: 'vitamin-rules.out.mjs', usualrules: 'usual-rules.out.mjs', scalerules: 'scale-rules.out.mjs', parts: 'parts-test.mjs' }
+const FILES = { meals: 'meal-rules.out.mjs', fastingrules: 'fasting-rules.out.mjs', coachrules: 'coach-rules.out.mjs', vitaminrules: 'vitamin-rules.out.mjs', usualrules: 'usual-rules.out.mjs', scalerules: 'scale-rules.out.mjs', parts: 'parts-test.mjs', newlooksquare: 'newlook-test.mjs', newlookcomputer: 'newlook-test.mjs' }
 /** Tests bundled first, which run from the output folder. */
 const BUNDLED = ['meals', 'fastingrules', 'coachrules', 'usualrules', 'vitaminrules', 'scalerules']
 
@@ -45,7 +47,7 @@ function runTest(name) {
   const log = `${OUT}/${name}.txt`
   return new Promise((done) => {
     const started = Date.now()
-    const child = spawn(process.execPath, [join(BUNDLED.includes(name) ? OUT : HERE, file), ...(ARGS[name] ?? [])], { cwd: HERE, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, [join(BUNDLED.includes(name) ? OUT : HERE, file), ...(ARGS[name] ?? [])], { cwd: HERE, env: SIZE[name] ? { ...env, LOOK: SIZE[name] } : env, stdio: ['ignore', 'pipe', 'pipe'] })
     let text = ''
     child.stdout.on('data', (d) => (text += d))
     child.stderr.on('data', (d) => (text += d))

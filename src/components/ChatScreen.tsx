@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { AppLogo } from './MacroRing.tsx'
 import LoadingWords from './LoadingWords.tsx'
-import UpdateBanner from './UpdateBanner.tsx'
-import { PlusIcon } from './icons.tsx'
-import ChatMoreSheet, { type MoreChoice } from './ChatMoreSheet.tsx'
+import MenuSheet, { MenuButton } from './MenuSheet.tsx'
+import { CoachedRow } from './HealthCoach.tsx'
+import { BigButton, Button, LinkButton, ScreenHeader } from './ui.tsx'
+import { useVoice, VoiceStatus } from './Voice.tsx'
+import { ArrowUpIcon, BarcodeIcon, CameraIcon, CheckIcon, DownIcon, ImageIcon, LabelIcon, LinkIcon, MicIcon, NumbersIcon, PencilIcon, SearchIcon, StarIcon } from './icons.tsx'
 import { useScanner } from './ScanButtons.tsx'
-import { ClientsSwitch, CoachedRow } from './HealthCoach.tsx'
-import { db, MEALS, saveSettings, type ChatMessage, type DraftRow, type Meal, type UiMode } from '../services/db.ts'
+import { db, MEALS, type ChatMessage, type DraftRow, type Meal } from '../services/db.ts'
 import { todayStr } from '../services/dates.ts'
 import { dayLeft, draftTotal, editDraft, greetingWords, greetOnce, logDraft, myName, oldGreeting, MAX_CHAT_TEXT, mealName, preparePhoto, scanMissed, scannedDraft, send, setDraftMeal, swapDraftFood, undoLogged } from '../services/chat.ts'
 import FoodPicker from './FoodPicker.tsx'
@@ -20,49 +20,15 @@ const num = (n: number): string => Math.round(n).toLocaleString('en-US')
 /** "3 pieces", "2 slices", "1 cup"; short units such as g, oz and tbsp stay as they are. */
 const unitWord = (unit: string, amount: number): string => (amount !== 1 && /^(piece|slice|serving|egg|cup|small|medium|large)$/.test(unit) ? (unit === 'small' || unit === 'medium' || unit === 'large' ? unit : `${unit}s`) : unit)
 
-/** Chat | Classic. The choice is saved with the person's profile, so it follows them to every device. */
-export function ModeSwitch({ mode, onChange }: { mode: UiMode; onChange?: (mode: UiMode) => void }) {
-  const pick = (m: UiMode) => {
-    onChange?.(m)
-    void saveSettings({ uiMode: m })
-  }
-  const item = (m: UiMode, label: string) => (
-    <button onClick={() => pick(m)} aria-pressed={mode === m} className={`rounded-full px-3 py-1 text-xs font-bold ${mode === m ? 'bg-brand text-card' : 'text-muted'}`}>
-      {label}
-    </button>
-  )
-  return (
-    <div role="group" aria-label="How the app looks" className="flex shrink-0 rounded-full border border-line bg-card p-0.5">
-      {item('chat', 'Chat')}
-      {item('classic', 'Classic')}
-    </div>
-  )
-}
-
-function Bar({ label, left, goal, eaten, unit }: { label: string; left: number; goal: number; eaten: number; unit: string }) {
-  const share = goal > 0 ? Math.min(1, Math.max(0, eaten / goal)) : 0
-  return (
-    <div className="min-w-0 flex-1" aria-label={`${label}: ${left >= 0 ? `${num(left)}${unit} left` : `${num(-left)}${unit} over`} of ${num(goal)}${unit}`}>
-      <div className="flex justify-between text-[11px] text-muted">
-        <span className="font-bold text-ink">{label}</span>
-        <span>{left >= 0 ? `${num(left)}${unit} left` : `${num(-left)}${unit} over`}</span>
-      </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-soft">
-        <div className={`h-full rounded-full ${left < 0 ? 'bg-chart-over' : 'bg-accent'}`} style={{ width: `${share * 100}%` }} />
-      </div>
-    </div>
-  )
-}
-
 /** Small words under a draft row saying where its numbers came from. */
 function RowTags({ r }: { r: DraftRow }) {
-  const tag = 'ml-1 inline-block rounded-full px-1.5 py-px text-[10px] font-bold'
+  const tag = 'ml-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium'
   if ((!r.usual || r.assumed) && !r.estimate && !r.via && !r.unfinished) return null
   return (
     <span className="-ml-1 block">
-      {r.usual && !r.assumed && <span className={`${tag} bg-soft text-brand`}>Your usual{r.usualAmount ? ' · usual amount' : ''}</span>}
-      {r.estimate && <span className={`${tag} bg-highlight text-warn`}>AI estimate</span>}
-      {r.unfinished && <span className={`${tag} bg-highlight text-warn`}>Recipe not finished</span>}
+      {r.usual && !r.assumed && <span className={`${tag} bg-blue text-blue-ink`}>Your usual{r.usualAmount ? ', usual amount' : ''}</span>}
+      {r.estimate && <span className={`${tag} bg-yellow text-yellow-ink`}>AI estimate</span>}
+      {r.unfinished && <span className={`${tag} bg-yellow text-yellow-ink`}>Recipe not finished</span>}
       {r.via && <span className={`${tag} bg-soft text-muted`}>Closest match</span>}
     </span>
   )
@@ -87,123 +53,101 @@ function DraftCard({ message }: { message: ChatMessage }) {
     setEditing(false)
   }
   return (
-    <section aria-label="Draft" className={`w-full rounded-card border bg-card shadow-card ${open ? 'border-line' : 'border-line opacity-70'}`}>
-      <header className="flex items-center justify-between gap-2 px-card pt-3">
-        <div>
-          <p className="text-eyebrow font-bold uppercase tracking-wider text-warn">{draft.status === 'logged' ? 'Logged' : draft.status === 'replaced' ? 'Older draft' : 'Draft · Not logged yet'}</p>
-        </div>
+    <section aria-label="Draft" className={`on-card w-full rounded-card bg-card px-5 py-4 ${open ? '' : 'opacity-70'}`}>
+      <header className="mb-1 flex items-center justify-between gap-2">
         {open ? (
-          <select aria-label="Meal" value={draft.meal} onChange={(e) => void setDraftMeal(message.id!, e.target.value as Meal)} className="rounded-control border border-line bg-card px-2 py-1 text-xs font-bold">
-            {MEALS.map((m) => (
-              <option key={m} value={m}>
-                {mealName(m)}
-              </option>
-            ))}
-          </select>
+          <span className="relative flex h-11 items-center rounded-full bg-teal pr-2.5 pl-4.5 text-sm font-medium text-teal-ink">
+            {mealName(draft.meal)}
+            <DownIcon />
+            <select aria-label="Meal" value={draft.meal} onChange={(e) => void setDraftMeal(message.id!, e.target.value as Meal)} className="absolute inset-0 w-full cursor-pointer appearance-none bg-raised text-ink opacity-0">
+              {MEALS.map((m) => (
+                <option key={m} value={m}>
+                  {mealName(m)}
+                </option>
+              ))}
+            </select>
+          </span>
         ) : (
-          <span className="text-xs font-bold text-muted">{mealName(draft.meal)}</span>
+          <span className="text-sm font-medium">
+            {mealName(draft.meal)}, {draft.status === 'logged' ? 'logged' : 'older draft'}
+          </span>
+        )}
+        {open && !editing && (
+          <LinkButton onClick={startEdit} disabled={!draft.rows.length} className="text-base! disabled:opacity-40">
+            Edit
+          </LinkButton>
         )}
       </header>
-      {message.text && <p className="px-card pt-1 text-sm">{message.text}</p>}
-      <table className="mt-2 w-full text-sm">
-        <thead>
-          <tr className="text-left text-[11px] text-muted">
-            <th className="py-1 pl-card font-medium">Food</th>
-            <th className="py-1 text-right font-medium">Cal</th>
-            <th className="py-1 pr-card text-right font-medium">Protein</th>
-          </tr>
-        </thead>
-        <tbody>
-          {draft.rows.map((r, i) => (
-            <tr key={i} data-changed={r.changed ? 'yes' : undefined} className={`border-t border-line align-top ${r.changed ? 'bg-highlight' : ''}`}>
-              <td className="py-2 pl-card">
-                {open && !editing ? (
-                  <button onClick={() => setPicking(i)} aria-label={`Change ${r.food ?? r.name}`} className="block text-left font-bold underline decoration-line decoration-dotted underline-offset-4">
-                    {r.food ?? r.name}
-                    <RowTags r={r} />
+      {open && <p className="sr-only">Not logged yet</p>}
+      {message.text && <p className="pb-1 text-sm">{message.text}</p>}
+      <ul>
+        {draft.rows.map((r, i) => (
+          <li key={i} data-changed={r.changed ? 'yes' : undefined} className={`flex items-start justify-between gap-3 py-2 ${r.changed ? '-mx-3 rounded-2xl bg-yellow px-3 text-yellow-ink' : ''}`}>
+            <div className="min-w-0 flex-1">
+              {open && !editing ? (
+                <button onClick={() => setPicking(i)} aria-label={`Change ${r.food ?? r.name}`} className="block text-left text-name font-medium">
+                  {r.food ?? r.name}
+                  <RowTags r={r} />
+                </button>
+              ) : (
+                <span className="block text-name font-medium">
+                  {r.food ?? r.name}
+                  <RowTags r={r} />
+                </span>
+              )}
+              {editing ? (
+                <span className="mt-1 flex items-center gap-2">
+                  <input aria-label={`Grams of ${r.food ?? r.name}`} inputMode="decimal" value={grams[i] ?? ''} disabled={grams[i] === null} onChange={(e) => setGrams(grams.map((g, k) => (k === i ? e.target.value.replace(/[^\d.]/g, '') : g)))} className="h-11 w-24 rounded-full bg-soft px-4 text-base text-(--g-text)" />
+                  <span className="text-sm">g</span>
+                  <button onClick={() => setGrams(grams.map((g, k) => (k === i ? (g === null ? String(r.grams) : null) : g)))} className="h-11 px-2 text-sm font-medium text-danger">
+                    {grams[i] === null ? 'Keep' : 'Remove'}
                   </button>
-                ) : (
-                  <span className="block font-bold">
-                    {r.food ?? r.name}
-                    <RowTags r={r} />
-                  </span>
-                )}
-                {editing ? (
-                  <span className="mt-1 flex items-center gap-2">
-                    <input aria-label={`Grams of ${r.food ?? r.name}`} inputMode="decimal" value={grams[i] ?? ''} disabled={grams[i] === null} onChange={(e) => setGrams(grams.map((g, k) => (k === i ? e.target.value.replace(/[^\d.]/g, '') : g)))} className="w-20 rounded-control border border-line px-2 py-1 text-sm" />
-                    <span className="text-xs text-muted">g</span>
-                    <button onClick={() => setGrams(grams.map((g, k) => (k === i ? (g === null ? String(r.grams) : null) : g)))} className="text-xs font-bold text-danger">
-                      {grams[i] === null ? 'Keep' : 'Remove'}
-                    </button>
-                  </span>
-                ) : (
-                  <span className="block text-xs text-muted">
-                    {r.unit === 'g' ? `${num(r.grams)} g` : `${r.amount} ${unitWord(r.unit, r.amount)} · ${num(r.grams)} g`}
-                    {!r.macros && (open ? ' · no numbers yet. Tap the name to pick a food or type the numbers' : ' · no numbers, not counted')}
-                  </span>
-                )}
-                {r.assumed && !editing && (
-                  <AssumedNote
-                    assumed={r.assumed}
-                    {...(open && {
-                      onSecond: async () => {
-                        const food = r.assumed?.second && (await foodById(r.assumed.second.foodId))
-                        if (food) await swapDraftFood(message.id!, i, food)
-                      },
-                      onSearch: () => setPicking(i),
-                      onAmount: startEdit,
-                    })}
-                  />
-                )}
-              </td>
-              <td className="py-2 text-right tabular-nums">{r.macros ? num(r.macros.calories) : '–'}</td>
-              <td className="py-2 pr-card text-right tabular-nums">{r.macros ? `${num(r.macros.protein)} g` : '–'}</td>
-            </tr>
-          ))}
-          <tr className="border-t border-line font-extrabold">
-            <td className="py-2 pl-card">Total</td>
-            <td className="py-2 text-right tabular-nums">{num(total.calories)}</td>
-            <td className="py-2 pr-card text-right tabular-nums">{num(total.protein)} g</td>
-          </tr>
-        </tbody>
-      </table>
+                </span>
+              ) : (
+                <span className={`block text-sm ${r.changed ? '' : 'text-muted'}`}>
+                  {r.unit === 'g' ? `${num(r.grams)} g` : `${r.amount} ${unitWord(r.unit, r.amount)}, ${num(r.grams)} g`}
+                  {r.macros ? `, ${num(r.macros.protein)} g protein` : open ? '. No numbers yet. Tap the name to pick a food or type the numbers' : '. No numbers, not counted'}
+                </span>
+              )}
+              {r.assumed && !editing && (
+                <AssumedNote
+                  assumed={r.assumed}
+                  {...(open && {
+                    onSecond: async () => {
+                      const food = r.assumed?.second && (await foodById(r.assumed.second.foodId))
+                      if (food) await swapDraftFood(message.id!, i, food)
+                    },
+                    onSearch: () => setPicking(i),
+                    onAmount: startEdit,
+                  })}
+                />
+              )}
+            </div>
+            <span className="shrink-0 pt-0.5 font-medium tabular-nums">{r.macros ? num(r.macros.calories) : '–'}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex justify-between gap-3 pt-2 font-strong tabular-nums">
+        <span>Total</span>
+        <span className="text-right">
+          {num(total.calories)} calories, {num(total.protein)} g protein
+        </span>
+      </p>
       {open && draft.rows.some((r) => r.unfinished) && (
-        <p data-testid="unfinished-note" className="px-card pb-2 text-xs text-muted">
-          <span className="font-bold text-warn">Recipe not finished</span> means the recipe isn't marked finished in My Foods, often because an ingredient isn't linked to a food yet. That doesn't change its numbers here: its saved calories per serving are used as they are. You can finish it in My Foods.
+        <p data-testid="unfinished-note" className="pt-2 text-sm text-muted">
+          <span className="font-medium text-ink">Recipe not finished</span> means the recipe isn't marked finished in My foods, often because an ingredient isn't linked to a food yet. That doesn't change its numbers here: its saved calories per serving are used as they are. You can finish it in My foods.
         </p>
       )}
-      {open && (
-        <div className="flex gap-2 px-card pt-1 pb-3">
-          {editing ? (
-            <>
-              <button onClick={() => void saveEdit()} disabled={busy} className="h-10 flex-1 rounded-control bg-brand text-sm font-bold text-card disabled:opacity-40">
-                Done
-              </button>
-              <button onClick={() => setEditing(false)} className="h-10 flex-1 rounded-control border border-line text-sm font-bold">
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={async () => {
-                  setBusy(true)
-                  await logDraft(message.id!)
-                  setBusy(false)
-                }}
-                disabled={busy || !draft.rows.some((r) => r.macros)}
-                className="h-10 flex-1 rounded-control bg-brand text-sm font-bold text-card disabled:opacity-40"
-              >
-                Log it
-              </button>
-              <button onClick={startEdit} disabled={!draft.rows.length} className="h-10 flex-1 rounded-control bg-soft text-sm font-bold text-brand disabled:opacity-40">
-                Edit
-              </button>
-            </>
-          )}
+      {editing && open && (
+        <div className="flex gap-2 pt-3">
+          <Button onClick={() => void saveEdit()} disabled={busy}>
+            Done
+          </Button>
+          <Button variant="soft" onClick={() => setEditing(false)}>
+            Cancel
+          </Button>
         </div>
       )}
-      {!open && <div className="pb-2" />}
       {picking !== null && draft.rows[picking] && (
         <FoodPicker
           title={`Change ${draft.rows[picking].food ?? draft.rows[picking].name}`}
@@ -222,14 +166,16 @@ function DraftCard({ message }: { message: ChatMessage }) {
 function LoggedCard({ message }: { message: ChatMessage }) {
   const l = message.logged!
   return (
-    <section aria-label="Logged" className="flex w-full items-center justify-between gap-3 rounded-card border border-line bg-soft px-card py-3">
-      <p className={`text-sm font-bold ${l.undone ? 'text-muted line-through' : 'text-brand'}`}>
-        Logged to {mealName(l.meal)} · {l.count} {l.count === 1 ? 'item' : 'items'} · {num(l.calories)} cal
+    <section aria-label="Logged" className={`flex w-full items-center justify-between gap-3 rounded-card px-5 py-3 ${l.undone ? 'bg-soft text-muted' : 'on-green bg-card text-ink'}`}>
+      <p className={`text-base font-medium ${l.undone ? 'line-through' : ''}`}>
+        Logged to {mealName(l.meal)}, {l.count} {l.count === 1 ? 'item' : 'items'}, {num(l.calories)} cal
       </p>
-      {l.undone ? <span className="text-xs text-muted">Taken back</span> : (
-        <button onClick={() => void undoLogged(message.id!)} className="rounded-control border border-line bg-card px-3 py-1.5 text-xs font-bold">
+      {l.undone ? (
+        <span className="shrink-0 text-sm">Taken back</span>
+      ) : (
+        <Button size="md" variant="soft" onClick={() => void undoLogged(message.id!)}>
           Undo
-        </button>
+        </Button>
       )}
     </section>
   )
@@ -239,8 +185,8 @@ function TodayCard() {
   const entries = useLiveQuery(() => db.entries.where('date').equals(todayStr()).sortBy('createdAt'), []) ?? []
   const total = entries.reduce((a, e) => ({ calories: a.calories + e.calories, protein: a.protein + e.protein }), { calories: 0, protein: 0 })
   return (
-    <section aria-label="Today so far" className="w-full rounded-card border border-line bg-card px-card py-3 shadow-card">
-      <p className="text-eyebrow font-bold uppercase tracking-wider text-muted">Today so far</p>
+    <section aria-label="Today so far" className="w-full rounded-card bg-card px-5 py-4">
+      <p className="text-sm font-strong">Today so far</p>
       {!entries.length && <p className="mt-1 text-sm">Nothing logged yet today.</p>}
       {MEALS.map((m) => {
         const these = entries.filter((e) => e.meal === m)
@@ -260,8 +206,8 @@ function TodayCard() {
         )
       })}
       {!!entries.length && (
-        <p className="mt-2 border-t border-line pt-2 text-sm font-extrabold">
-          {num(total.calories)} cal · {num(total.protein)} g protein
+        <p className="mt-2 pt-2 text-sm font-extrabold">
+          {num(total.calories)} cal, {num(total.protein)} g protein
         </p>
       )}
     </section>
@@ -274,7 +220,7 @@ const Offers = createContext<{ takePhoto: () => void; scanLabel: (barcode?: stri
 function OfferButtons({ offer }: { offer: NonNullable<ChatMessage['offer']> }) {
   const act = useContext(Offers)
   if (!act) return null
-  const pill = 'rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-brand'
+  const pill = 'h-11 rounded-full bg-accent-soft px-4.5 text-sm font-medium text-blue-ink'
   return (
     <div className="flex flex-wrap gap-2">
       {offer.photo && (
@@ -296,7 +242,7 @@ function Greeting({ message, hello }: { message: ChatMessage; hello: string }) {
   const day = useLiveQuery(() => dayLeft(message.date), [message.date])
   const name = useLiveQuery(() => myName(), [], null)
   const text = day && name !== null ? greetingWords(hello, name, day) : message.text
-  return <p className="max-w-[85%] rounded-card border border-line bg-card px-3.5 py-2 text-sm whitespace-pre-wrap">{text}</p>
+  return <p className="max-w-[85%] rounded-card rounded-bl-lg bg-card px-4 py-3 text-base whitespace-pre-wrap">{text}</p>
 }
 
 function Message({ message }: { message: ChatMessage }) {
@@ -308,11 +254,11 @@ function Message({ message }: { message: ChatMessage }) {
   if (message.from === 'me')
     return (
       <div className="ml-auto flex max-w-[85%] flex-col items-end gap-1">
-        {message.photo && <img src={message.photo} alt="Photo I sent" className="max-h-48 rounded-card border border-line object-cover" />}
-        {message.text && <p className="rounded-card bg-bubble px-3.5 py-2 text-sm whitespace-pre-wrap text-ink">{message.text}</p>}
+        {message.photo && <img src={message.photo} alt="Photo I sent" className="max-h-48 rounded-card object-cover" />}
+        {message.text && <p className="rounded-card rounded-br-lg bg-bubble px-4 py-3 text-base whitespace-pre-wrap text-on-brand">{message.text}</p>}
       </div>
     )
-  const bubble = <p className="max-w-[85%] rounded-card border border-line bg-card px-3.5 py-2 text-sm whitespace-pre-wrap">{message.text}</p>
+  const bubble = <p className="max-w-[85%] rounded-card rounded-bl-lg bg-card px-4 py-3 text-base whitespace-pre-wrap">{message.text}</p>
   if (!message.offer) return bubble
   return (
     <div className="flex w-full flex-col items-start gap-2">
@@ -322,29 +268,24 @@ function Message({ message }: { message: ChatMessage }) {
   )
 }
 
-const chipsFor = (meal: Meal, hasDraft: boolean, canUndo: boolean): string[] => [
-  ...(hasDraft ? ['Log it'] : []),
-  `Log my usual ${meal}`,
-  "What's left today?",
-  'Show today',
-  ...(canUndo ? ['Undo'] : []),
-]
+const chipsFor = (meal: Meal, canUndo: boolean): string[] => [`Log my usual ${meal}`, "What's left today?", 'Show today', ...(canUndo ? ['Undo'] : [])]
 
 interface Props {
-  mode: UiMode
-  onMode: (mode: UiMode) => void
-  /** shown over the Classic tabs, with a way to close it */
-  onClose?: () => void
+  onClose: () => void
   /** Put the cursor in the message box at once, so typing can start straight away. */
   focusOnOpen?: boolean
+  onUsuals: () => void
+  onSearch: () => void
+  onRecipe: () => void
+  onQuickAdd: () => void
+  /** The page with every other way to log. */
+  onWays: () => void
 }
 
-/** Log food by talking. The default way to use the app. */
-export default function ChatScreen({ mode, onMode, onClose, focusOnOpen = false }: Props) {
+/** Log food by talking: type it, say it, or point the camera at it. It opens on top of Today. */
+export default function ChatScreen({ onClose, focusOnOpen = false, onUsuals, onSearch, onRecipe, onQuickAdd, onWays }: Props) {
   const today = todayStr()
   const messages = useLiveQuery(() => db.chat.where('date').equals(today).sortBy('at'), [today])
-  // Anything logged anywhere moves the bars at once.
-  const left = useLiveQuery(() => dayLeft(today), [today])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [photoProblem, setPhotoProblem] = useState('')
@@ -352,6 +293,8 @@ export default function ChatScreen({ mode, onMode, onClose, focusOnOpen = false 
   const photoInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const messageBox = useRef<HTMLTextAreaElement>(null)
+  const [logging, setLogging] = useState(false)
+  const voice = useVoice((said) => setText((now) => (now.trim() ? `${now.trim()} ${said}` : said).slice(0, MAX_CHAT_TEXT)))
   const [moreOpen, setMoreOpen] = useState(false)
   const scanner = useScanner((food, via) => void scannedDraft(food, via), {
     barcode: (code) => void scanMissed('barcode', code),
@@ -405,7 +348,8 @@ export default function ChatScreen({ mode, onMode, onClose, focusOnOpen = false 
     }
   }, [])
 
-  const hasDraft = !!messages?.some((m) => m.draft?.status === 'open')
+  const draft = messages?.filter((m) => m.draft?.status === 'open').at(-1)
+  const hasDraft = !!draft
   const canUndo = !!messages?.some((m) => m.logged && !m.logged.undone)
 
   const go = async (words: string, photo?: File) => {
@@ -422,14 +366,6 @@ export default function ChatScreen({ mode, onMode, onClose, focusOnOpen = false 
     }
   }
 
-  /** Each choice runs straight from the tap, so Android lets the camera and photo picker open. */
-  const pick = (choice: MoreChoice) => {
-    setMoreOpen(false)
-    if (choice === 'barcode') scanner.openBarcode()
-    else if (choice === 'label') scanner.openLabel()
-    else if (choice === 'camera') cameraInput.current?.click()
-    else photoInput.current?.click()
-  }
   const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -446,109 +382,121 @@ export default function ChatScreen({ mode, onMode, onClose, focusOnOpen = false 
 
   return (
     <Offers.Provider value={{ takePhoto: () => cameraInput.current?.click(), scanLabel: (barcode) => scanner.openLabel(barcode) }}>
-    <div className="relative flex h-full flex-col bg-page" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <header className="border-b border-line bg-page px-page pt-3 pb-3">
-        <div className="mx-auto flex max-w-2xl items-center gap-2">
-          <AppLogo className="size-7 shrink-0" />
-          <h1 className="min-w-0 flex-1 truncate text-title font-extrabold tracking-tight">Fuel Log</h1>
-          {/* Opened from the floating button, this is plainly the chat: only the ×, no switch that reads "Classic". */}
-          {!onClose && <ModeSwitch mode={mode} onChange={onMode} />}
-          {onClose && (
-            <button onClick={onClose} aria-label="Close chat" className="ml-1 flex size-8 items-center justify-center rounded-full text-xl text-muted">
-              ×
-            </button>
-          )}
-        </div>
-        {left && (
-          <div className="mx-auto mt-3 flex max-w-2xl gap-4">
-            <Bar label="Calories" left={left.left.calories} goal={left.goal.calories} eaten={left.eaten.calories} unit="" />
-            <Bar label="Protein" left={left.left.protein} goal={left.goal.protein} eaten={left.eaten.protein} unit=" g" />
-          </div>
-        )}
-        {!onClose && (
-          <div className="mx-auto mt-2 max-w-2xl space-y-2 empty:hidden">
-            <CoachedRow line />
-            <ClientsSwitch />
-            <UpdateBanner />
-          </div>
-        )}
-      </header>
+    <div className="on-page fixed inset-0 z-40 mx-auto flex flex-col bg-page text-ink md:max-w-app desk:left-rail desk:mx-0 desk:max-w-none!" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <ScreenHeader title="Log food" onBack={onClose} right={<MenuButton label="More ways" onClick={() => setMoreOpen(true)} />} />
+      {/* For someone with a health coach: who set the macros, the day's plan and Log weight. */}
+      <div className="px-page pb-1 empty:hidden">
+        <CoachedRow line />
+      </div>
 
-      <div ref={scroller} role="log" aria-label="Conversation" className="flex-1 overflow-y-auto px-page py-4">
-        <div className="mx-auto flex max-w-2xl flex-col items-start gap-3">
+      <div ref={scroller} role="log" aria-label="Conversation" className="min-h-0 flex-1 overflow-y-auto px-page py-2">
+        <div className="mx-auto flex min-h-full max-w-2xl flex-col items-start justify-end gap-3">
           {messages?.map((m) => <Message key={m.id} message={m} />)}
           {busy && (
-            <p className="rounded-card border border-line bg-card px-3.5 py-2 text-sm shadow-card">
+            <p className="rounded-card rounded-bl-lg bg-card px-4 py-3 text-base">
               <LoadingWords label="Working on it" variant="inline" />
             </p>
           )}
         </div>
       </div>
 
-      <div className="border-t border-line bg-page" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="bg-page" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto max-w-2xl">
-          <div aria-label="Suggestions" className="flex gap-2 overflow-x-auto px-page pt-2 pb-1">
-            {chipsFor(mealForNow(), hasDraft, canUndo).map((c) => (
-              <button key={c} onClick={() => void go(c)} disabled={busy} className="shrink-0 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-brand disabled:opacity-40">
+          <div aria-label="Suggestions" className="flex gap-2 overflow-x-auto px-page pt-1 pb-2 short:hidden">
+            <button onClick={onUsuals} className="h-11 shrink-0 rounded-full bg-accent-soft px-4.5 text-sm font-medium text-blue-ink">
+              Your usuals
+            </button>
+            {chipsFor(mealForNow(), canUndo).map((c) => (
+              <button key={c} onClick={() => void go(c)} disabled={busy} className="h-11 shrink-0 rounded-full bg-soft px-4.5 text-sm font-medium disabled:opacity-40">
                 {c}
               </button>
             ))}
           </div>
-          {photoProblem && <p role="alert" className="mx-page mt-1 rounded-control bg-danger-soft px-3 py-2 text-xs text-danger">{photoProblem}</p>}
-          <form onSubmit={submit} className="flex items-end gap-2 px-page pt-1 pb-3">
-            <input
-              ref={photoInput}
-              type="file"
-              accept="image/*"
-              aria-label="Photo file"
-              className="hidden"
-              onChange={onPhoto}
-            />
-            {/* Opens the camera itself, for a meal photo. */}
-            <input ref={cameraInput} type="file" accept="image/*" capture="environment" aria-label="Camera photo" className="hidden" onChange={onPhoto} />
-            <button type="button" onClick={() => setMoreOpen(true)} disabled={busy} aria-label="More options" aria-haspopup="menu" aria-expanded={moreOpen} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-brand disabled:opacity-40">
-              <PlusIcon className="size-5" />
-            </button>
-            {/* Grows with the words, up to about five lines, then scrolls (asked Dec 15 2026). Enter sends. */}
-            <textarea
-              ref={messageBox}
-              value={text}
-              rows={1}
-              onChange={(e) => setText(e.target.value.slice(0, MAX_CHAT_TEXT))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault()
-                  submit()
-                }
-              }}
-              placeholder={hasDraft ? 'Change it, or say "log it"' : 'What did you eat?'}
-              aria-label="Message"
-              enterKeyHint="send"
-              className="block max-h-32 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto h-10 rounded-[1.25rem] border border-line bg-card px-4 py-[7px] text-base leading-6 outline-none focus:border-accent"
-            />
-            <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex h-10 shrink-0 items-center justify-center rounded-full bg-brand px-4 text-sm font-bold text-card disabled:opacity-40">
-              Send
-            </button>
-          </form>
-          {onClose && (
-            <p className="px-page pb-3 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  void saveSettings({ uiMode: 'chat' })
-                  onMode('chat')
-                }}
-                className="text-xs font-bold text-accent underline underline-offset-4"
-              >
-                Open in Chat every time
-              </button>
+          {photoProblem && (
+            <p role="alert" className="mx-page mb-2 rounded-control bg-danger-soft px-4 py-2 text-sm text-pink-ink">
+              {photoProblem}
             </p>
           )}
+          <div className="px-page empty:hidden">
+            <VoiceStatus state={voice.state} />
+          </div>
+          {draft && (
+            <div className="px-page py-2 short:py-1">
+              <BigButton
+                disabled={logging || busy || !draft.draft!.rows.some((r) => r.macros)}
+                onClick={async () => {
+                  setLogging(true)
+                  await logDraft(draft.id!)
+                  setLogging(false)
+                }}
+              >
+                <CheckIcon />
+                Log it
+              </BigButton>
+            </div>
+          )}
+          <form onSubmit={submit} className="px-page pt-1 pb-4 short:pb-2">
+            <input ref={photoInput} type="file" accept="image/*" aria-label="Photo file" className="hidden" onChange={onPhoto} />
+            {/* Opens the camera itself, for a meal photo. */}
+            <input ref={cameraInput} type="file" accept="image/*" capture="environment" aria-label="Camera photo" className="hidden" onChange={onPhoto} />
+            {/* Grows with the words, up to about five lines, then scrolls (asked Dec 15 2026). Enter sends. */}
+            <div className="flex min-h-14 items-end rounded-[1.75rem] bg-soft py-1.5 pr-1.5 pl-5">
+              <textarea
+                ref={messageBox}
+                value={text}
+                rows={1}
+                onChange={(e) => setText(e.target.value.slice(0, MAX_CHAT_TEXT))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    submit()
+                  }
+                }}
+                placeholder={hasDraft ? 'Change something' : 'What did you eat?'}
+                aria-label="Message"
+                enterKeyHint="send"
+                className="block h-11 max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-muted"
+              />
+              {text.trim() ? (
+                <button type="submit" disabled={busy} aria-label="Send" className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand disabled:opacity-40">
+                  <ArrowUpIcon />
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={voice.toggle} disabled={busy || voice.state.kind === 'working'} aria-label="Speak" aria-pressed={voice.state.kind === 'listening'} className={`${boxButton} ${voice.state.kind === 'listening' ? 'bg-accent-soft text-blue-ink' : 'text-muted'}`}>
+                    <MicIcon />
+                  </button>
+                  <button type="button" onClick={scanner.openBarcode} disabled={busy} aria-label="Scan a barcode" className={`${boxButton} text-muted`}>
+                    <BarcodeIcon />
+                  </button>
+                  <button type="button" onClick={() => cameraInput.current?.click()} disabled={busy} aria-label="Take a photo" className={`${boxButton} text-muted`}>
+                    <CameraIcon />
+                  </button>
+                </>
+              )}
+            </div>
+          </form>
         </div>
       </div>
-      {moreOpen && <ChatMoreSheet onPick={pick} onClose={() => setMoreOpen(false)} />}
+      {moreOpen && (
+        <MenuSheet
+          label="More ways"
+          onClose={() => setMoreOpen(false)}
+          items={[
+            { label: 'Your usuals and saved meals', icon: <StarIcon />, onPick: onUsuals },
+            { label: 'Find a food', icon: <SearchIcon />, onPick: onSearch },
+            { label: 'Choose from photos', icon: <ImageIcon />, onPick: () => photoInput.current?.click() },
+            { label: 'Scan a label', icon: <LabelIcon />, onPick: () => scanner.openLabel() },
+            { label: 'Recipe from a link', icon: <LinkIcon />, onPick: onRecipe },
+            { label: 'Type just the numbers', icon: <NumbersIcon />, onPick: onQuickAdd },
+            { label: 'Write a list and check it', icon: <PencilIcon />, onPick: onWays },
+          ]}
+        />
+      )}
       {scanner.layer}
     </div>
     </Offers.Provider>
   )
 }
+
+const boxButton = 'flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40'

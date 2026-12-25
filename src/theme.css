@@ -1,91 +1,189 @@
 /*
- * Food Log design tokens ("Slate & Teal" from Field Systems, with forest green as the accent): the single place for colors, sizes, radii and spacing.
- * Tailwind turns each token into utilities, e.g. --color-brand -> bg-brand / text-brand,
- * --spacing-page -> px-page, --radius-card -> rounded-card, --text-display -> text-display.
+ * Food Log design tokens: a clean, quiet look with one blue, soft colors and very round corners. The single place
+ * for colors, sizes, corners and spacing. Tailwind turns each token into utilities, e.g. --color-brand -> bg-brand / text-brand.
  * The default Tailwind palette is switched off so only these colors can be used.
- * (Keep the PWA colors in vite.config.ts, index.html and public/icon.svg in sync with page + brand.)
+ * Dark mode follows the phone: the --g- colors at the bottom change, and everything else follows them.
+ *
+ * Surfaces: `card`, `soft` and `page` mean "this surface", "a step away from it" and "the background here", so the same
+ * class works on a white page, inside a gray card and on a sheet. index.css sets them for each kind of surface.
  */
 @theme {
   --color-*: initial;
 
-  /* Colors */
-  /* Light slate page; cards stay white. */
-  --color-page: #f8fafc;
-  --color-card: #ffffff;
-  /* Main buttons: forest green (the owner, 2026-12-11: no big dark navy or near-black buttons or cards). */
-  --color-brand: #2f6b4f;
-  --color-brand-strong: #24573f;
-  /* Light gray fill. */
-  --color-soft: #f1f5f9;
-  --color-line: #e2e8f0;
-  /* Outlines of second buttons. */
-  --color-edge: #cbd5e1;
-  --color-ink: #0f172a;
-  --color-muted: #5b6b80;
-  /* The accent, for small highlights only: the tab you're on, progress bars and rings, switches, links,
-     and the box you're typing in. Forest green here; Slate & Teal uses teal #0f766e. */
-  --color-accent: #386d57;
-  --color-accent-soft: #e8efe8;
-  /* The accent on dark backgrounds, such as the line under the logo letters. */
-  --color-accent-bright: #7cc7a0;
-  /* The light green fasting card on Today and Fasting: background, main text, smaller text, empty ring, filled ring. */
-  --color-fast-bg: #e8f2ec;
-  --color-fast-ink: #1f4d38;
-  --color-fast-muted: #3e6b55;
-  --color-fast-ring: #b9d6c5;
-  --color-fast-fill: #2f6b4f;
-  /* My chat bubbles. */
-  --color-bubble: #dcebe1;
-  --color-warn: #8a5a2b;
-  --color-warn-soft: #fbefe1;
-  /* rows a chat correction just changed */
-  --color-highlight: #fff4c2;
-  --color-danger: #b3402f;
-  --color-danger-soft: #fae9e6;
-  --color-scrim: rgb(15 23 42 / 0.3);
-  /* food dots: Eat, Go easy, Skip */
-  --color-dot-eat: #386d57;
-  --color-dot-easy: #c2802a;
-  --color-dot-skip: #9b3b2e;
+  /* Surfaces */
+  --color-page: var(--g-bg);
+  --color-card: var(--g-soft);
+  --color-soft: var(--g-soft);
+  /* Always the raised surface (white, or dark gray), such as a sheet. */
+  --color-raised: var(--g-card);
+  --color-line: var(--g-line);
+  --color-edge: var(--g-line);
 
-  /* Charts on the Progress tab. The three macro colours pass the colour-blindness check (with labels and gaps). */
-  --color-chart-over: #d9826f;
-  /* Fasts that ended before their goal, such as overnight only. */
-  --color-chart-pale: #b9c7bd;
-  --color-chart-protein: #1d8559;
-  --color-chart-carbs: #c2802a;
-  --color-chart-fat: #4c79c4;
+  /* Words */
+  --color-ink: var(--g-text);
+  --color-muted: var(--g-quiet);
+
+  /* The main blue, and the words on it. */
+  --color-brand: var(--g-main);
+  --color-brand-strong: var(--g-main-strong);
+  --color-on-brand: var(--g-on-main);
+  --color-accent: var(--g-main);
+  --color-bubble: var(--g-main);
+
+  /* Soft colors, each with its own words. */
+  --color-accent-soft: var(--g-blue);
+  --color-blue: var(--g-blue);
+  --color-blue-ink: var(--g-blue-ink);
+  --color-green: var(--g-green);
+  --color-green-ink: var(--g-green-ink);
+  --color-yellow: var(--g-yellow);
+  --color-yellow-ink: var(--g-yellow-ink);
+  --color-pink: var(--g-pink);
+  --color-pink-ink: var(--g-pink-ink);
+  --color-purple: var(--g-purple);
+  --color-purple-ink: var(--g-purple-ink);
+  --color-teal: var(--g-teal);
+  --color-teal-ink: var(--g-teal-ink);
+
+  /* The fasting card and ring. */
+  --color-fast-bg: var(--g-teal);
+  --color-fast-ink: var(--g-teal-ink);
+  --color-fast-muted: var(--g-teal-ink);
+  --color-fast-ring: var(--g-blue);
+  --color-fast-fill: var(--g-main);
+
+  --color-warn: var(--g-yellow-ink);
+  --color-warn-soft: var(--g-yellow);
+  /* rows a chat correction just changed */
+  --color-highlight: var(--g-yellow);
+  --color-danger: var(--g-red);
+  --color-on-danger: var(--g-on-red);
+  --color-danger-soft: var(--g-pink);
+  --color-scrim: rgb(0 0 0 / 0.45);
+  /* food dots: Eat, Go easy, Skip */
+  --color-dot-eat: var(--g-dot-eat);
+  --color-dot-easy: var(--g-dot-easy);
+  --color-dot-skip: var(--g-red);
+
+  /* Charts. The three macro colors pass the color-blindness check on their own background, light and dark. */
+  --color-chart-over: var(--g-over);
+  --color-chart-pale: var(--g-pale);
+  --color-chart-protein: var(--g-protein);
+  --color-chart-carbs: var(--g-carbs);
+  --color-chart-fat: var(--g-fat);
 
   /* Type */
-  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --text-eyebrow: 0.6875rem;
-  --text-eyebrow--line-height: 1rem;
-  --text-title: 1.125rem;
-  --text-title--line-height: 1.5rem;
+  --font-sans: 'Google Sans', Roboto, system-ui, sans-serif;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  /* Section headings, the tab you're on and totals. */
+  --font-weight-strong: 700;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.3125rem;
+  --text-eyebrow: 0.8125rem;
+  --text-eyebrow--line-height: 1.125rem;
+  --text-name: 1.0625rem;
+  --text-name--line-height: 1.4375rem;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.4375rem;
+  --text-screen: 1.5rem;
+  --text-screen--line-height: 2rem;
   --text-stat: 1.5rem;
   --text-stat--line-height: 1.75rem;
-  --text-hero: 2rem;
+  --text-hero: 1.875rem;
   --text-hero--line-height: 2.25rem;
-  --text-display: 3.25rem;
+  --text-display: 3rem;
   --text-display--line-height: 1;
 
   /* Corners */
-  --radius-control: 0.375rem;
-  --radius-card: 0.625rem;
+  --radius-control: 1.5rem;
+  --radius-card: 1.5rem;
 
   /* Spacing */
-  /* Side spacing follows the real screen width: about 3.5% of it, never under 8px or over 16px. */
-  --spacing-page: clamp(0.5rem, 3.5vw, 1rem);
+  --spacing-page: 1rem;
   /* The widest the app's column gets on tablets (768px and up). Phones always use the whole width. */
   --container-app: 45rem;
-  --spacing-section: 1.75rem;
-  --spacing-card: 1.125rem;
-  --spacing-control: 2.875rem;
-  --spacing-nav: 4.5rem;
+  --spacing-section: 1rem;
+  --spacing-card: 1rem;
+  --spacing-control: 3rem;
+  --spacing-nav: 5rem;
   --spacing-rail: 16.5rem;
 
-  /* Elevation */
+  /* Elevation: almost none. Only a short note floating over the page has a little. */
   --shadow-card: none;
   --shadow-fab: none;
-  --shadow-toast: 0 4px 16px rgb(15 23 42 / 0.1);
+  --shadow-toast: 0 2px 8px rgb(0 0 0 / 0.16);
+}
+
+:root {
+  --g-bg: #ffffff;
+  --g-soft: #f0f4f9;
+  --g-card: #ffffff;
+  --g-text: #1f1f1f;
+  --g-quiet: #5f6368;
+  --g-line: #c4c7c5;
+  --g-main: #0b57d0;
+  --g-main-strong: #0842a0;
+  --g-on-main: #ffffff;
+  --g-red: #b3261e;
+  --g-on-red: #ffffff;
+  --g-blue: #d3e3fd;
+  --g-blue-ink: #041e49;
+  --g-green: #c4eed0;
+  --g-green-ink: #072711;
+  --g-yellow: #ffdf99;
+  --g-yellow-ink: #3f2e00;
+  --g-pink: #ffdad5;
+  --g-pink-ink: #410e0b;
+  --g-purple: #e9ddff;
+  --g-purple-ink: #22005d;
+  --g-teal: #c3eef2;
+  --g-teal-ink: #00363b;
+  --g-dot-eat: #188038;
+  --g-dot-easy: #b06000;
+  --g-toast-link: #a8c7fa;
+  --g-over: #d9483b;
+  --g-pale: #a9bfe3;
+  --g-protein: #0b57d0;
+  --g-carbs: #b06000;
+  --g-fat: #1d8559;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --g-bg: #131314;
+    --g-soft: #1e1f20;
+    --g-card: #282a2c;
+    --g-text: #e3e3e3;
+    --g-quiet: #b4b8bc;
+    --g-line: #5c5f5e;
+    --g-main: #a8c7fa;
+    --g-main-strong: #d3e3fd;
+    --g-on-main: #062e6f;
+    --g-red: #f2b8b5;
+    --g-on-red: #601410;
+    --g-blue: #0f3a70;
+    --g-blue-ink: #d3e3fd;
+    --g-green: #0f5223;
+    --g-green-ink: #c4eed0;
+    --g-yellow: #584400;
+    --g-yellow-ink: #ffdf99;
+    --g-pink: #6b231d;
+    --g-pink-ink: #ffdad5;
+    --g-purple: #4a3782;
+    --g-purple-ink: #e9ddff;
+    --g-teal: #004f56;
+    --g-teal-ink: #c3eef2;
+    --g-dot-eat: #6dd58c;
+    --g-dot-easy: #fcbd3f;
+    --g-toast-link: #0b57d0;
+    --g-over: #e8685c;
+    --g-pale: #4c6a9a;
+    --g-protein: #4f8ae8;
+    --g-carbs: #c8811f;
+    --g-fat: #2f9e6c;
+  }
 }

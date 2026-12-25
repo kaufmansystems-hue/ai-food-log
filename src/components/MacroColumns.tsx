@@ -18,7 +18,7 @@ export function MacroCells({ macros }: { macros: Macros }) {
 /** The labels above those columns. `basis` says what the numbers are for; `className` lines them up with the row's buttons. */
 export function MacroHeading({ basis, className = '' }: { basis: string; className?: string }) {
   return (
-    <div aria-hidden="true" className={`hidden items-center gap-4 border-b border-line py-2 text-eyebrow font-bold uppercase tracking-wider text-muted desk:flex ${className}`}>
+    <div aria-hidden="true" className={`hidden items-center gap-4 py-2 text-eyebrow font-bold text-muted desk:flex ${className}`}>
       <span className="min-w-0 flex-1">{basis}</span>
       <span className={columns}>
         <span>Calories</span>

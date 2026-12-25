@@ -141,7 +141,7 @@ export default function FoodEditor({ title, initial, source, barcode, extras, sa
       </Button>
       {onDelete &&
         (confirming ? (
-          <div className="mt-4 rounded-card border border-danger p-4">
+          <div className="mt-4 rounded-card bg-danger-soft p-4 text-pink-ink">
             <p className="mb-3 text-sm text-danger">
               Delete "{initial?.name}"? Meals you already logged with it will stay.
             </p>

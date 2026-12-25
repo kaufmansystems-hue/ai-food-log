@@ -27,7 +27,7 @@ export default function Autocomplete({ search, onPick }: Props) {
   if (!search.foods.length && !search.looking) return null
   const pick = search.safe(onPick)
   return (
-    <ul aria-label="Matching foods" className="mt-2 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-control border border-line">
+    <ul aria-label="Matching foods" className="mt-2 max-h-64 overflow-y-auto overscroll-contain rounded-control bg-soft">
       <SearchSections
         search={search}
         limit={6}

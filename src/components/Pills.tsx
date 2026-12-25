@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import Sheet from './Sheet.tsx'
-import { Button, LinkButton, inputClass, labelClass } from './ui.tsx'
+import { Button, LinkButton, inputClass, labelClass, pillClass } from './ui.tsx'
 import { MICROS, type Micro, type Micros, type PillRow } from '../services/db.ts'
 import { todayStr } from '../services/dates.ts'
 import { LABEL_PHOTO, downscaleImage } from '../services/image.ts'
@@ -57,9 +57,9 @@ export function PillsRow({ date }: { date: string }) {
                 aria-pressed={on}
                 aria-label={`${on ? 'Taken' : 'Take'} ${p.name}`}
                 onClick={() => void (on ? untakePill(p.id!, date) : takePill(p, date))}
-                className={`h-10 shrink-0 rounded-control border px-4 text-sm font-bold ${on ? 'border-accent bg-accent text-card' : 'border-edge bg-card text-ink'}`}
+                className={pillClass(on)}
               >
-                {on ? '✓ Taken' : 'Take'}
+                {on ? 'Taken' : 'Take'}
               </button>
             </li>
           )

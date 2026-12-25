@@ -2,9 +2,12 @@ import ScanButtons, { ClearOnly, roomFor } from './ScanButtons.tsx'
 import { useRef } from 'react'
 import type { Food } from '../services/db.ts'
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
-import { Button, Card, LinkButton, inputClass } from './ui.tsx'
-import { BarcodeIcon, CameraIcon, DotsIcon, SparkleIcon } from './icons.tsx'
+import { Button, inputClass } from './ui.tsx'
+import { BarcodeIcon, CameraIcon } from './icons.tsx'
 import { SpeakButton, VoiceStatus, useVoice } from './Voice.tsx'
+
+/** The most the AI reads at once. */
+const MAX_LOG_TEXT = 600
 
 interface Props {
   text: string
@@ -12,29 +15,18 @@ interface Props {
   onSubmit: (text: string) => void
   onBarcode: () => void
   onPhoto: () => void
-  onMore: () => void
   /** Food suggestions, shown right under the box. */
   suggestions?: ReactNode
   /** A food from the small barcode or label buttons in the box. */
   onScanFood?: (food: Food) => void
 }
 
-export default function QuickLog({ text, onTextChange, onSubmit, onBarcode, onPhoto, onMore, suggestions, onScanFood }: Props) {
+export default function QuickLog({ text, onTextChange, onSubmit, onBarcode, onPhoto, suggestions, onScanFood }: Props) {
   const box = useRef<HTMLInputElement>(null)
   const voice = useVoice((said) => onTextChange((current) => (current.trim() ? `${current.trim()} ${said}` : said)))
 
   return (
-    <Card className="p-card">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-title font-extrabold tracking-tight">
-          <SparkleIcon className="size-4 text-brand" />
-          Quick log
-        </h2>
-        <LinkButton onClick={onMore} className="flex items-center gap-1">
-          More
-          <DotsIcon className="size-4" />
-        </LinkButton>
-      </div>
+    <section aria-label="What did you eat?">
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -50,6 +42,7 @@ export default function QuickLog({ text, onTextChange, onSubmit, onBarcode, onPh
             placeholder="What did you eat?"
             aria-label="What did you eat?"
             enterKeyHint="go"
+            maxLength={MAX_LOG_TEXT}
             autoComplete="off"
             className={`${inputClass} ${roomFor(!!text, !!onScanFood)}`}
           />
@@ -74,6 +67,7 @@ export default function QuickLog({ text, onTextChange, onSubmit, onBarcode, onPh
             />
           )}
         </div>
+        {MAX_LOG_TEXT - text.length <= 100 && <p className="mt-1 text-right text-xs text-muted">{MAX_LOG_TEXT - text.length} characters left</p>}
         {suggestions}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <SpeakButton state={voice.state} onClick={voice.toggle} />
@@ -88,9 +82,9 @@ export default function QuickLog({ text, onTextChange, onSubmit, onBarcode, onPh
         </div>
         <VoiceStatus state={voice.state} />
         <Button type="submit" disabled={!text.trim()} className="mt-2">
-          Review food →
+          Check it
         </Button>
       </form>
-    </Card>
+    </section>
   )
 }

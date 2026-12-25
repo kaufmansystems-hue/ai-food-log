@@ -1,4 +1,5 @@
 // Two separate browsers (own storage each) using the real website against the private Worker.
+import { OPEN_MEALS, makeWays } from './ways.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { PEOPLE, googleToken } from './google.mjs'
@@ -34,10 +35,13 @@ export async function device(name, width = 390, height = 844) {
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable')
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
   const ev = async (expr) => {
+    await ways.ready(expr)
     const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
     if (r.result?.exceptionDetails) throw new Error(name + ': ' + JSON.stringify(r.result.exceptionDetails).slice(0, 400))
     return r.result.result.value
   }
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
+  const ways = makeWays(ev)
   const dev = {
     name, send, ev,
     open: async (ms = 1500) => { await send('Page.navigate', { url: SITE }); await wait(ms) },
@@ -47,8 +51,8 @@ export async function device(name, width = 390, height = 844) {
     click: async (label, exact = true) => {
       const press = (q) => ev(`(()=>{const q=${JSON.stringify(q)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const b=[...document.querySelectorAll('button')].reverse().find(b=>(ex?t(b)===q:t(b).includes(q)));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
       let ok = await press(label)
-      // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-      if (ok === false && label === 'Settings' && (await press('Today')) === true) { await wait(400); ok = await press('Settings') }
+      // Anything not on this screen: go to where it lives now.
+      if (ok === false && (await ways.walk(label, exact))) ok = true
       if (ok !== true) throw new Error(`${name}: button "${label}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + await ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).trim()).join(' | ')`))
       await wait(400)
     },
@@ -58,6 +62,12 @@ export async function device(name, width = 390, height = 844) {
       await wait(80)
     },
     box: async (sel, value) => { await ev(`(()=>{const i=document.querySelector(${JSON.stringify(sel)});Object.getOwnPropertyDescriptor(i.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(i,${JSON.stringify(value)});i.dispatchEvent(new Event('input',{bubbles:true}))})()`); await wait(120) },
+    /** Settings, then the page for one setting, such as 'Family' or 'Backups'. */
+    page: async (label, ms = 800) => {
+      await dev.click('Settings')
+      if (!(await ways.press(label))) throw new Error(`${name}: no setting ${label}`)
+      await wait(ms)
+    },
     tick: (label, on = true) => ev(`(()=>{const l=[...document.querySelectorAll('label')].find(l=>l.innerText.includes(${JSON.stringify(label)}));const c=l?.querySelector('input');if(c&&c.checked!==${on})c.click();return !!c})()`),
     /** Go to the screen, which also starts a sync on return. */
     sync: async (ms = 1400) => { await ev(`document.dispatchEvent(new Event('visibilitychange'))`); await wait(ms) },
@@ -74,7 +84,7 @@ export async function device(name, width = 390, height = 844) {
 /** Quick add a food from Today. */
 export async function quickAdd(d, name, calories = 100) {
   await d.click('Today')
-  await d.click('More', false); await d.click('Quick add', false)
+  await d.click('Quick add')
   await d.fill('Name', name); await d.fill('Calories', String(calories)); await d.fill('Protein', '5')
   await d.click('Log it'); await wait(300)
 }
@@ -85,6 +95,8 @@ export const stopChrome = () => chrome.kill()
 export async function googleSignIn(d, who) {
   const person = typeof who === 'string' ? PEOPLE[who] : who
   // On the website this happens on the landing page, which then opens the app.
+  // The page may still be opening when this computer is busy.
+  for (let i = 0; i < 50 && !(await d.ev(`typeof window.__testGoogleSignIn === 'function'`).catch(() => false)); i++) await wait(200)
   await d.ev(`void window.__testGoogleSignIn(${JSON.stringify(googleToken(person))})`)
   for (let i = 0; i < 40; i++) {
     await wait(200)
@@ -95,7 +107,12 @@ export async function googleSignIn(d, who) {
 
 /** On the website, sign-in is a window on the landing page. */
 export const asksToSignIn = async (d) => {
-  try { return (await d.ev(`location.pathname==='/landing.html' && !!document.querySelector('dialog.signin')?.open`)) && (await d.text()).includes('Sign in to Fuel Log') } catch { return false }
+  // Up to 4 seconds, for a page still opening on a busy computer.
+  for (let i = 0; i < 20; i++) {
+    try { if ((await d.ev(`location.pathname==='/landing.html' && !!document.querySelector('dialog.signin')?.open`)) && (await d.text()).includes('Sign in to Fuel Log')) return true } catch {}
+    await wait(200)
+  }
+  return false
 }
 
 /** Sign in and start a family. Gives the join code. */
@@ -103,7 +120,7 @@ export async function startFamily(d, who, name = 'Our family') {
   await googleSignIn(d, who)
   await d.click('Start a new family'); await wait(200)
   await d.fill('Family name', name); await d.click('Start family'); await wait(2000)
-  await d.click('Settings'); await wait(800)
+  await d.click('Settings'); await d.click('Family'); await wait(800)
   return d.ev(`document.querySelector('[aria-label="Join code"]')?.innerText`)
 }
 

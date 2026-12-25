@@ -17,7 +17,7 @@ function Page({ title, subtitle, children }: { title: string; subtitle: string; 
   return (
     <main className="mx-auto h-full md:max-w-app overflow-y-auto px-page pb-10" style={{ paddingTop: 'calc(2rem + env(safe-area-inset-top))' }}>
       <AppLogo className="mb-3 size-12" />
-      <p className="text-eyebrow font-bold uppercase tracking-wider text-muted">Fuel Log</p>
+      <p className="text-eyebrow font-bold text-muted">Fuel Log</p>
       <h1 className="text-hero font-extrabold tracking-tight">{title}</h1>
       <p className="mt-1 mb-5 text-sm text-muted">{subtitle}</p>
       {children}
@@ -271,7 +271,7 @@ function MoveOld({ onOther }: { onOther: () => void }) {
         {profiles && (
           <Card className="px-card">
             {profiles.length ? (
-              <ul aria-label="Old profiles" className="divide-y divide-line">
+              <ul aria-label="Old profiles" >
                 {profiles.map((p) => (
                   <li key={p.id}>
                     <button onClick={() => setPicked(p)} className="flex w-full items-center justify-between py-3 text-left font-bold">

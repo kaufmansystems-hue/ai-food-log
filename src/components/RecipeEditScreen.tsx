@@ -125,7 +125,7 @@ export default function RecipeEditScreen({ food, onDelete, onClose, onMessage }:
         Save changes
       </Button>
       {confirming ? (
-        <div className="mt-4 rounded-card border border-danger p-4">
+        <div className="mt-4 rounded-card bg-danger-soft p-4 text-pink-ink">
           <p className="mb-3 text-sm text-danger">Delete "{recipe.name}"? Meals you already logged with it will stay.</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="danger" onClick={onDelete}>

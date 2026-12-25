@@ -27,7 +27,6 @@ export default function BackupCard({ onImport }: { onImport: () => void }) {
 
   return (
     <Card className="space-y-3 p-card">
-      <h2 className="text-title font-extrabold tracking-tight">Your data</h2>
       <p className="text-sm text-muted">
         {lastBackupAt ? `Last backup: ${longDate(lastBackupAt)}.` : 'Not backed up yet.'} A backup holds your own diary, saved meals and targets, plus the family's foods and recipes. Your app password is not included in it.
       </p>
@@ -93,7 +92,7 @@ export function RestoreChoices({ backup, onDone, onCancel }: { backup: Backup; o
 
   if (!confirming)
     return (
-      <div className="space-y-2 rounded-control border border-line bg-card p-3">
+      <div className="space-y-2 rounded-control bg-card p-3">
         <p className="text-sm">
           This backup is from <b>{longDate(backup.exportedAt)}</b> and has {describeCounts(countsOf(backup))}.
         </p>
@@ -111,7 +110,7 @@ export function RestoreChoices({ backup, onDone, onCancel }: { backup: Backup; o
     )
 
   return (
-    <div className="space-y-2 rounded-control border border-danger bg-card p-3">
+    <div className="space-y-2 rounded-control bg-danger-soft p-4 text-pink-ink">
       <p className="text-sm text-danger">
         This removes your {here ? describeMine(here) : 'diary and saved meals'} and puts the backup's {describeCounts(countsOf(backup))} in their place. Foods and recipes already here are kept. It can't be undone.
       </p>

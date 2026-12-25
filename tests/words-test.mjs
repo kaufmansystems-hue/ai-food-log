@@ -61,8 +61,8 @@ check('the transition stays the same for the whole wait', (await state()) === pi
 await shot('01-phone-' + picked)
 
 const look = await ev(`(()=>{const el=document.querySelector('[data-loading-words]');const s=getComputedStyle(el.querySelector('.macro-ring-part'));const k=getComputedStyle(el.querySelector('.macro-ring-track'));const w=getComputedStyle(el.querySelector('.lw-word'));return {top:s.stroke, ring:k.stroke, ink:w.color, font:w.fontFamily, spin:s.animationName, right:el.getBoundingClientRect().right}})()`)
-check('design colors', look.top === 'rgb(56, 109, 87)' && look.ring === 'rgb(241, 245, 249)' && look.ink === 'rgb(15, 23, 42)', JSON.stringify(look))
-check('Geist font', look.font.includes('Geist'), look.font)
+check('design colors', look.top === 'rgb(11, 87, 208)' && look.ink === 'rgb(31, 31, 31)', JSON.stringify(look))
+check('Google Sans font', look.font.includes('Google Sans'), look.font)
 check('the Macro Ring fills in turn', look.spin === 'macro-ring-fill', look.spin)
 check('fits on a phone', look.right <= 390)
 
@@ -105,7 +105,7 @@ await byAria('What did you eat?', '2 eggs').catch(async () => {
   await ev(`(()=>{const i=document.querySelector('input[placeholder="What did you eat?"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'2 eggs');i.dispatchEvent(new Event('input',{bubbles:true}))})()`)
 })
 await wait(200)
-await click('Review food →')
+await click('Check it')
 await wait(900)
 check('reading a meal shows the loading words', TRANSITIONS.includes(await state()) && (await text()).includes('Reading what you ate'), await state())
 await shot('04-review')

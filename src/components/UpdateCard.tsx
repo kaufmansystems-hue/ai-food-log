@@ -32,7 +32,6 @@ export default function UpdateCard() {
 
   return (
     <Card className="space-y-3 p-card">
-      <h2 className="text-title font-extrabold tracking-tight">App version</h2>
       <p className="text-sm text-muted">
         Version {appVersion}
         {appFile ? ` · app file ${appFile}` : ''}. Updates never change your food log.

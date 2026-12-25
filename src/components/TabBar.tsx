@@ -1,48 +1,33 @@
-import type { ReactNode } from 'react'
-import { ChartIcon, ClockIcon, HomeIcon, ListIcon, PlusIcon } from './icons.tsx'
+import type { Screen } from '../services/screens.ts'
+import { ChartIcon, ClockIcon, HomeIcon } from './icons.tsx'
 
-export type Tab = 'today' | 'progress' | 'search' | 'log' | 'foods' | 'settings' | 'fasting' | 'coach'
+export type Tab = Screen
 
-interface Props {
-  active: Tab
-  onChange: (tab: Tab) => void
-  onLog: () => void
-}
+/** The three screens with a tab. Everything else opens on top of them, with a back arrow. */
+export const MAIN_TABS = [
+  { id: 'today', label: 'Today', Icon: HomeIcon },
+  { id: 'fasting', label: 'Fasting', Icon: ClockIcon },
+  { id: 'progress', label: 'Progress', Icon: ChartIcon },
+] as const
 
-/** The phone's bottom bar: Today, Fasting, Log, Progress and My Foods. Settings is the gear on Today. */
-export default function TabBar({ active, onChange, onLog }: Props) {
-  const item = (id: Tab, label: string, icon: ReactNode) => (
-    <button
-      onClick={() => onChange(id)}
-      aria-current={active === id ? 'page' : undefined}
-      className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs ${active === id ? 'font-bold text-accent' : 'text-muted'}`}
-    >
-      {icon}
-      {label}
-    </button>
-  )
+export const isMainTab = (tab: Tab): boolean => MAIN_TABS.some((t) => t.id === tab)
 
+/** The phone's bottom tabs. On a small square screen only the pictures show. */
+export default function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab) => void }) {
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-    >
+    <nav className="fixed inset-x-0 bottom-0 z-40 bg-(--g-soft)" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="mx-auto flex h-nav md:max-w-app">
-        {item('today', 'Today', <HomeIcon />)}
-        {item('fasting', 'Fasting', <ClockIcon />)}
-        <button
-          onClick={onLog}
-          aria-label="Log food"
-          aria-current={active === 'log' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs ${active === 'log' ? 'font-bold text-ink' : 'text-muted'}`}
-        >
-          <span className="flex size-9 items-center justify-center rounded-full bg-brand text-card">
-            <PlusIcon className="size-5" />
-          </span>
-          Log
-        </button>
-        {item('progress', 'Progress', <ChartIcon />)}
-        {item('foods', 'My Foods', <ListIcon />)}
+        {MAIN_TABS.map(({ id, label, Icon }) => {
+          const on = active === id
+          return (
+            <button key={id} onClick={() => onChange(id)} aria-label={label} aria-current={on ? 'page' : undefined} className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs ${on ? 'font-strong text-ink' : 'font-medium text-muted'}`}>
+              <span className={`flex h-8 w-16 items-center justify-center rounded-full ${on ? 'bg-accent-soft text-blue-ink' : ''}`}>
+                <Icon filled={on} />
+              </span>
+              <span className="short:hidden">{label}</span>
+            </button>
+          )
+        })}
       </div>
     </nav>
   )

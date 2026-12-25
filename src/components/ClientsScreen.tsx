@@ -7,7 +7,7 @@ import LoadingWords from './LoadingWords.tsx'
 import PlanScreen from './PlanScreen.tsx'
 import Sheet from './Sheet.tsx'
 import TodaySummary from './TodaySummary.tsx'
-import { Button, Card, LinkButton, inputClass, labelClass } from './ui.tsx'
+import { Button, Card, LinkButton, inputClass, labelClass, TopBar } from './ui.tsx'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons.tsx'
 import { WorkerError } from '../services/ai.ts'
 import { firstName } from '../services/chat.ts'
@@ -123,12 +123,15 @@ function ClientList({ onOpen, onClose }: { onOpen: (c: ClientSummary) => void; o
   }, [count])
   return (
     <>
-      <header className="flex items-center justify-between gap-3 px-page pt-6">
-        <h1 className="text-hero font-extrabold tracking-tight">My clients</h1>
-        <Button size="md" onClick={() => setInviting(true)}>
-          Invite
-        </Button>
-      </header>
+      <TopBar
+        title="My clients"
+        onBack={onClose}
+        right={
+          <Button size="md" onClick={() => setInviting(true)}>
+            Invite
+          </Button>
+        }
+      />
       <div className="space-y-3 px-page pt-4">
         <ClientsSwitch clients onMine={onClose} />
         <Problem text={error} />
@@ -144,9 +147,9 @@ function ClientList({ onOpen, onClose }: { onOpen: (c: ClientSummary) => void; o
         {data?.map((c) => {
           const last = loggedWords(c)
           return (
-            <button key={c.id} aria-label={`Open ${c.name}`} onClick={() => onOpen(c)} className="block w-full rounded-card border border-line bg-card p-4 text-left">
+            <button key={c.id} aria-label={`Open ${c.name}`} onClick={() => onOpen(c)} className="block w-full rounded-card bg-card p-4 text-left">
               <span className="flex items-center gap-3">
-                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent">
+                <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent">
                   {c.name
                     .split(/\s+/)
                     .slice(0, 2)
@@ -228,17 +231,10 @@ function ClientScreen({ client, onBack }: { client: Pick<ClientSummary, 'id' | '
   const today = todayStr()
   const entries = data?.entries ?? []
   const totals = sumMacros(entries)
-  const step = 'flex size-10 items-center justify-center rounded-control border border-edge bg-card text-ink disabled:opacity-40'
+  const step = 'flex size-11 items-center justify-center rounded-control bg-soft text-ink disabled:opacity-40'
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-line bg-card px-page pt-2 pb-3">
-        <button onClick={onBack} className="flex h-10 items-center gap-1 text-sm font-bold text-accent">
-          <ChevronLeftIcon className="size-4" />
-          My clients
-        </button>
-        <p className="text-xs text-muted">You're viewing a client</p>
-        <h1 className="truncate text-stat font-extrabold tracking-tight">{client.name}</h1>
-      </header>
+      <TopBar title={client.name} note="You're viewing a client" onBack={onBack} backLabel="Back to my clients" />
       <div className="space-y-3 px-page pt-4">
         <Problem text={error} />
         {error && !data && <TryAgain again={again} />}
@@ -252,7 +248,7 @@ function ClientScreen({ client, onBack }: { client: Pick<ClientSummary, 'id' | '
             {note && <p role="status" className="text-sm font-medium text-brand">{note}</p>}
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="font-bold">{date === today ? 'Today' : dayHeading(date).replace('.', '')}</p>
+                <p className="font-bold">{date === today ? 'Today' : dayHeading(date)}</p>
                 <p className="text-xs text-muted">{formatLongDate(date)}</p>
               </div>
               <div className="flex gap-2">
@@ -270,7 +266,7 @@ function ClientScreen({ client, onBack }: { client: Pick<ClientSummary, 'id' | '
                 targets={data.targets}
                 view={view}
                 onView={setView}
-                coachLine={<p className="mt-3 border-t border-line pt-3 text-xs text-muted">{data.setByCoach ? 'These are the macros you set.' : `${first}'s own macros. You haven't set any yet.`}</p>}
+                coachLine={<p className="mt-3 pt-3 text-xs text-muted">{data.setByCoach ? 'These are the macros you set.' : `${first}'s own macros. You haven't set any yet.`}</p>}
               />
             ) : (
               <Card className="p-card">
@@ -280,7 +276,7 @@ function ClientScreen({ client, onBack }: { client: Pick<ClientSummary, 'id' | '
             <Card className="p-card">
               <h2 className="text-title font-extrabold tracking-tight">What {first} ate</h2>
               {entries.length === 0 && <p className="mt-1 text-sm text-muted">Nothing logged {date === today ? 'yet today' : 'this day'}.</p>}
-              <ul className="divide-y divide-line">
+              <ul >
                 {MEALS.flatMap((meal) => entries.filter((e) => e.meal === meal).sort((a, b) => timeOfEntry(a).localeCompare(timeOfEntry(b)))).map((e) => (
                   <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0">

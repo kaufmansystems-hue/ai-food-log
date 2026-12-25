@@ -25,7 +25,7 @@ export default function SelectionBar({ count, date, onMove, onCopy, onDelete, on
     <div
       role="region"
       aria-label="Selected foods"
-      className="fixed inset-x-page z-40 mx-auto md:max-w-app rounded-card border border-line bg-card p-3 shadow-toast desk:bottom-6!"
+      className="fixed inset-x-page z-40 mx-auto md:max-w-app rounded-card bg-card p-3 shadow-toast desk:bottom-6!"
       style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
     >
       <div className="mb-2 flex items-center justify-between gap-3">

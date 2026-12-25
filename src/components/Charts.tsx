@@ -25,7 +25,7 @@ export interface Scale {
 }
 
 const H = 168
-const PAD = { top: 12, right: 8, bottom: 22, left: 36 }
+const PAD = { top: 12, right: 8, bottom: 22, left: 44 }
 
 /** The chart's real width, so marks keep their true sizes at any screen width. */
 function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
@@ -103,7 +103,7 @@ function Frame({ points, target, unit, children, tip, name, lines = [], scale, e
         {t.map((v) => (
           <g key={v}>
             <line x1={PAD.left} x2={w - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth={1} />
-            <text x={PAD.left - 6} y={y(v) + 4} textAnchor="end" className="fill-muted text-[10px] tabular-nums">
+            <text x={PAD.left - 6} y={y(v) + 4} textAnchor="end" className="fill-muted text-xs tabular-nums">
               {scale ? scale.label(v) : base ? String(Math.round((v + base) * 10) / 10) : fmt(v)}
             </text>
           </g>
@@ -112,7 +112,7 @@ function Frame({ points, target, unit, children, tip, name, lines = [], scale, e
         {lines.map((l) => (
           <g key={l.label}>
             <line x1={PAD.left} x2={w - PAD.right} y1={y(l.value)} y2={y(l.value)} stroke="var(--color-muted)" strokeWidth={1} strokeDasharray="3 3" />
-            <text x={w - PAD.right} y={y(l.value) - 3} textAnchor="end" className="fill-muted text-[10px]">
+            <text x={w - PAD.right} y={y(l.value) - 3} textAnchor="end" className="fill-muted text-xs">
               {l.label}
             </text>
           </g>
@@ -121,14 +121,14 @@ function Frame({ points, target, unit, children, tip, name, lines = [], scale, e
         {target !== undefined && target > 0 && (
           <g>
             <line x1={PAD.left} x2={w - PAD.right} y1={y(target)} y2={y(target)} stroke="var(--color-ink)" strokeWidth={1.5} strokeOpacity={0.55} />
-            <text x={w - PAD.right} y={y(target) - 4} textAnchor="end" className="fill-muted text-[10px] font-bold">
+            <text x={w - PAD.right} y={y(target) - 4} textAnchor="end" className="fill-muted text-xs font-bold">
               Target {fmt(target + base)}
               {unit === 'g' ? ' g' : ''}
             </text>
           </g>
         )}
         {labelAt.map((i) => (
-          <text key={i} x={x(i)} y={H - 6} textAnchor={points.length > 7 ? (i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle') : 'middle'} className="fill-muted text-[10px]">
+          <text key={i} x={x(i)} y={H - 6} textAnchor={points.length > 7 ? (i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle') : 'middle'} className="fill-muted text-xs">
             {points[i].label}
           </text>
         ))}
@@ -136,7 +136,7 @@ function Frame({ points, target, unit, children, tip, name, lines = [], scale, e
       {shown && at !== null && (
         <div
           role="status"
-          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-control border border-line bg-card px-3 py-2 text-xs whitespace-nowrap shadow-toast"
+          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-control bg-card px-3 py-2 text-xs whitespace-nowrap shadow-toast"
           style={{ left: Math.min(Math.max(x(at), 70), w - 70) }}
         >
           <p className="font-bold">{shown.label}</p>
@@ -310,7 +310,7 @@ export function Calendar({ days, name }: { days: { date: string; logged: boolean
   const size = asCalendar ? 30 : days.length > 100 ? 10 : 14
   const cell = (c: { date: string; logged: boolean } | null, i: number) =>
     c ? (
-      <span key={c.date} title={`${c.date}: ${c.logged ? 'logged' : 'nothing logged'}`} className={`flex items-center justify-center rounded-[4px] text-[10px] tabular-nums ${c.logged ? 'bg-accent text-card' : 'bg-line text-muted'}`}>
+      <span key={c.date} title={`${c.date}: ${c.logged ? 'logged' : 'nothing logged'}`} className={`flex items-center justify-center rounded-[4px] text-xs tabular-nums ${c.logged ? 'bg-accent text-on-brand' : 'bg-line text-muted'}`}>
         {asCalendar ? Number(c.date.slice(8)) : null}
       </span>
     ) : (
@@ -321,7 +321,7 @@ export function Calendar({ days, name }: { days: { date: string; logged: boolean
       {asCalendar ? (
         <div className="grid w-max gap-[4px]" style={{ gridTemplateColumns: `repeat(7, ${size}px)`, gridAutoRows: `${size}px` }}>
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-            <span key={`h${i}`} className="flex items-end justify-center text-[10px] text-muted">
+            <span key={`h${i}`} className="flex items-end justify-center text-xs text-muted">
               {d}
             </span>
           ))}
@@ -362,7 +362,7 @@ export function Numbers({ rows, head }: { rows: (string | number)[][]; head: str
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody >
             {rows.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (

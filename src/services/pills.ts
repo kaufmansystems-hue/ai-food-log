@@ -56,7 +56,7 @@ export async function pillWords(words: string): Promise<string | null> {
   const said = all ? undefined : words.match(ONE)?.[1]
   if (!all && !said) return null
   const pills = await myPills()
-  if (all && !pills.length) return "You haven't added your vitamins yet. Tap the + button, then Vitamins & minerals, then Add a vitamin pill. After that you can just tell me you took them."
+  if (all && !pills.length) return "You haven't added your vitamins yet. On Today, tap the three dots, then Vitamins and pills, then Add a vitamin pill. After that you can just tell me you took them."
   const which = all ? pills : pills.filter((p) => plain(p.name) === plain(said!) || (plain(said!).length >= 4 && ` ${plain(p.name)} `.includes(` ${plain(said!)} `)))
   if (!all && which.length !== 1) return null
   const today = todayStr()

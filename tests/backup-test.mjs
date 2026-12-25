@@ -1,3 +1,4 @@
+import { OPEN_MEALS, PALETTE, makeWays } from './ways.mjs'
 import { COMPAT } from './compat.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -28,16 +29,18 @@ ws.onmessage = (m) => {
 const __WRAP = ";(()=>{const f=window.fetch;window.fetch=async(u,o)=>{if(String(u).endsWith('/ai/parse-food-stream')){const r=await f(String(u).replace('-stream',''),o);if(!r.ok)return r;const b=await r.json();const t=(b.items||[]).map(item=>JSON.stringify({item})).join(String.fromCharCode(10));return new Response(t+(t?String.fromCharCode(10):'')+JSON.stringify({done:true})+String.fromCharCode(10),{status:200,headers:{'Content-Type':'application/x-ndjson'}})}return f(u,o)};const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('cache:'))return;return s.call(this,k,v)}})();";
 const send = (method, params = {}) => new Promise((r) => { if (method === 'Page.addScriptToEvaluateOnNewDocument') params = { ...params, source: params.source + __WRAP }; const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (expr) => {
+  await ways.ready(expr)
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500))
   return r.result.result.value
 }
 const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')) }
 const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).split(String.fromCharCode(10)).join(' ')).join(' | ')`)
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const bs=[...document.querySelectorAll('button')].reverse();const b=bs.find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (ok !== true) throw new Error(`button "${name}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + await buttons())
   await wait(300)
 }
@@ -58,7 +61,7 @@ const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
 
 // ---- The audit: runs in the page, looks at what is really on screen
 const AUDIT = `(()=>{
-  const ALLOWED = { '255,255,255':'card','248,250,252':'page','47,107,79':'brand','36,87,63':'brand-strong','232,242,236':'fast-bg','31,77,56':'fast-ink','62,107,85':'fast-muted','185,214,197':'fast-ring','15,23,42':'ink','30,41,59':'brand-strong','241,245,249':'soft','226,232,240':'line','203,213,225':'edge','91,107,128':'muted','56,109,87':'accent','232,239,232':'accent-soft','124,199,160':'accent-bright','220,235,225':'bubble','138,90,43':'warn','251,239,225':'warn-soft','179,64,47':'danger','250,233,230':'danger-soft' };
+  const ALLOWED = ${JSON.stringify(PALETTE)};
   const parse = (c) => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p[3] ?? 1 } };
   const key = (c) => c.r+','+c.g+','+c.b;
   const lum = ({r,g,b}) => { const f=(v)=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}; return .2126*f(r)+.7152*f(g)+.0722*f(b) };
@@ -116,6 +119,7 @@ const audit = async (label) => {
 
 // Appended after head-inc.mjs.
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'); await send('DOM.enable'); await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `
   const J=(b,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{'Content-Type':'application/json'}});
@@ -174,7 +178,7 @@ check('settings shows last backup', t.includes('Last backup:'), t.slice(-500))
 await audit('settings backup')
 const file = await ev('window.__file')
 const b = JSON.parse(file.text)
-check('file has everything', b.foods.length === 3 && b.entries.length === 2 && b.recipes.length === 1 && b.meals.length === 1 && b.settings.calories === 1800 && b.settings.learning === false)
+check('file has everything', b.foods.length === 3 && b.entries.length === 2 && b.recipes.length === 1 && b.meals.length === 1 && b.settings.calories === 1800 && b.settings.learning === false, JSON.stringify([b.foods.length, b.entries.length, b.recipes.length, b.meals.length, b.settings]))
 check('file never has the app password', noSecretWord(file.text) && !('appSecret' in b.settings) && !('workerUrl' in b.settings))
 check('says it is saved', (await text()).includes('Backup saved'))
 
@@ -254,7 +258,7 @@ await click('Today'); await wait(300)
 const box = `document.querySelector('input[placeholder="What did you eat?"]')`
 const failWith = async (mode, online = true) => {
   await ev(`window.__mode=${JSON.stringify(mode)};Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>${online}})`)
-  await setInput(box, 'stew'); await wait(120); await click('Review food →'); await wait(500)
+  await setInput(box, 'stew'); await wait(120); await click('Check it'); await wait(500)
   return text()
 }
 const CASES = [

@@ -43,7 +43,7 @@ export default function MealEditor({ meal, onClose, onMessage }: Props) {
             type="button"
             aria-pressed={slot === m}
             onClick={() => setSlot(m)}
-            className={`rounded-full py-2 text-xs font-bold capitalize ${slot === m ? 'bg-brand text-card' : 'bg-soft text-brand'}`}
+            className={`rounded-full py-2 text-xs font-bold capitalize ${slot === m ? 'bg-brand text-on-brand' : 'bg-soft text-brand'}`}
           >
             {m}
           </button>
@@ -59,7 +59,7 @@ export default function MealEditor({ meal, onClose, onMessage }: Props) {
       </Button>
       {meal?.id &&
         (confirming ? (
-          <div className="mt-4 rounded-card border border-danger p-4">
+          <div className="mt-4 rounded-card bg-danger-soft p-4 text-pink-ink">
             <p className="mb-3 text-sm text-danger">Delete "{meal.name}"? Foods you already logged will stay.</p>
             <div className="grid grid-cols-2 gap-2">
               <Button

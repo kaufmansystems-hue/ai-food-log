@@ -11,8 +11,8 @@ const when = (at: number): string => {
   return d.toDateString() === new Date().toDateString() ? `today at ${clock(at)}` : d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-/** A small, quiet note on how syncing is going. Tap it for the last sync time and Sync now. Only when signed in to the family. */
-export default function SyncBadge() {
+/** A small, quiet note on how syncing is going. `quiet` (on Today) shows it only while something is waiting or wrong; Settings always shows it. Tap it for the last sync time and Sync now. Only when signed in to the family. */
+export default function SyncBadge({ quiet = false }: { quiet?: boolean }) {
   const s = useSyncStatus()
   const signedIn = useLiveQuery(async () => !!(await shared.device.get('main'))?.token)
   const [open, setOpen] = useState(false)
@@ -21,9 +21,8 @@ export default function SyncBadge() {
     const t = window.setInterval(() => setNow(Date.now()), 15_000)
     return () => window.clearInterval(t)
   }, [])
-  if (!signedIn) return null
-
   const longFail = !!s.failingSince && now - s.failingSince >= FAILING_FOR_A_WHILE_MS && !!s.reason
+  if (!signedIn || (quiet && !open && !longFail && s.state !== 'offline' && s.state !== 'problem')) return null
   const text = longFail
     ? `Not syncing: ${REASON_WORDS[s.reason!].short}`
     : s.state === 'syncing'
@@ -31,13 +30,13 @@ export default function SyncBadge() {
       : s.waiting > 0
         ? `${s.waiting} waiting to sync`
         : s.lastSyncedAt
-          ? `All synced · ${clock(s.lastSyncedAt)}`
+          ? `All synced, ${clock(s.lastSyncedAt)}`
           : 'Not synced yet'
   const tone = longFail ? 'bg-warn-soft text-warn' : s.waiting > 0 ? 'bg-soft text-brand' : 'text-muted'
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label={`Sync status: ${text}`} className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
+      <button onClick={() => setOpen(true)} aria-label={`Sync status: ${text}`} className={`relative mt-1 inline-flex before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
         <span className={`size-1.5 rounded-full ${longFail ? 'bg-warn' : s.waiting > 0 || s.state === 'syncing' ? 'bg-accent' : 'bg-line'}`} />
         {text}
       </button>

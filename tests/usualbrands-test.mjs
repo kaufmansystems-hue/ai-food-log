@@ -86,7 +86,8 @@ await send('Page.reload'); await wait(1500)
 
 // ---- Review: learns, then shows what changed
 await ev('window.__ai=[]')
-await click('Review'); await wait(2200)
+await click('Review')
+for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('section[aria-label="Changed"]')`)); i++) await wait(250)
 t = await text()
 check('the review screen opens', t.includes('Your usual brands') && t.includes("Based on what you ate in the last month. Fuel Log will assume these when you're not specific."), t.slice(0, 300))
 const changed = await ev(`[...document.querySelectorAll('section[aria-label="Changed"] li')].map(l=>l.innerText.replace(/\\n+/g,' · '))`)
@@ -97,8 +98,8 @@ check('with the old one shown', /was white sandwich bread/.test(row(changed, 'Br
 check('yogurt: Chobani, the more recent of two about equal', /Vanilla yogurt \(Chobani\), 1 container/.test(row(changed, 'Yogurt')), changed)
 check('PB and peanut butter were joined', /Peanut butter \(Jif\)|Peanut butter, creamy \(Jif\), 2 tbsp/.test(row(changed, 'Peanut butter')) && !changed.some((r) => r.startsWith('Pb')), changed)
 check('eggs: no change', /Eggs, large, 2 large eggs/.test(row(same, 'Eggs')), same)
-check('the struck-out old usual is gray and crossed out', await ev(`(()=>{const p=[...document.querySelectorAll('section[aria-label="Changed"] p')].find(p=>p.innerText.startsWith('was white'));const c=getComputedStyle(p);return c.textDecorationLine.includes('line-through')&&c.color==='rgb(91, 107, 128)'})()`))
-check('the new usual is green', await ev(`getComputedStyle([...document.querySelectorAll('section[aria-label="Changed"] p')].find(p=>p.innerText.startsWith('Whole wheat'))).color`) === 'rgb(47, 107, 79)')
+check('the struck-out old usual is gray and crossed out', await ev(`(()=>{const p=[...document.querySelectorAll('section[aria-label="Changed"] p')].find(p=>p.innerText.startsWith('was white'));const c=getComputedStyle(p);return c.textDecorationLine.includes('line-through')&&c.color==='rgb(95, 99, 104)'})()`))
+check('the new usual is in the main blue', await ev(`getComputedStyle([...document.querySelectorAll('section[aria-label="Changed"] p')].find(p=>p.innerText.startsWith('Whole wheat'))).color`) === 'rgb(11, 87, 208)')
 const tidy = (await ev('window.__ai')).filter((a) => a.path === 'usual-brands')
 const sent = JSON.stringify(tidy)
 check('one short summary went to the AI', tidy.length === 1 && Array.isArray(tidy[0].body.groups), tidy)
@@ -146,7 +147,7 @@ await click('Log it'); await wait(800)
 // The second choice, from Change.
 await say('I had yogurt')
 await click('Change assumed yogurt'); await wait(400)
-await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Greek yogurt (Fage)'))?.click()`); await wait(1200)
+await ev(`[...document.querySelectorAll('[role=dialog] button')].find(b=>b.innerText.startsWith('Greek yogurt (Fage)'))?.click()`); await wait(1200)
 d = await lastDraft()
 check('the second choice swaps it', d.includes('Greek yogurt (Fage)') && !d.includes('Chobani'), d)
 await click('Log it'); await wait(800)
@@ -157,7 +158,7 @@ check('"rye bread" is not assumed', !(await lastDraft()).includes('Assumed your 
 
 // ---- The quick log on Classic
 await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1600)
-await byAria('What did you eat?', 'bread'); await click('Review food →'); await wait(2500)
+await byAria('What did you eat?', 'bread'); await click('Check it'); await wait(2500)
 t = await text()
 check('the quick log assumes my usual bread too', t.includes("Assumed your usual: Whole wheat bread (Dave's Killer Bread), 2 slices"), t.slice(0, 600))
 await click('Back'); await wait(400)
@@ -215,7 +216,7 @@ check('when off, nothing is assumed', !(await lastDraft()).includes('Assumed you
 
 // ---- Settings has the button and the link
 await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1500)
-await click('Settings'); await wait(600)
+await click('Settings'); await click('Usual brands'); await wait(600)
 t = await text()
 check('Settings has "Learn my usual brands" and "Your usual brands"', t.includes('Learn my usual brands') && t.includes('Your usual brands'))
 

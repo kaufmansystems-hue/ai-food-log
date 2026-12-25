@@ -12,9 +12,9 @@ export async function part4({ tag, seed, click, text, ev, check, shot, wait }) {
   check(`${tag}: the video has a see-through poster, so no gray play button`, v.poster?.startsWith('data:image/gif'), v)
   check(`${tag}: the video stays hidden until it plays`, v.opacity === '0', v)
   check(`${tag}: it says Starting camera`, (await text()).includes('Starting camera…'))
-  check(`${tag}: the background is the app's light slate`, (await ev(`getComputedStyle(${box}).backgroundColor`)) === 'rgb(248, 250, 252)', await ev(`getComputedStyle(${box}).backgroundColor`))
-  check(`${tag}: the loading ring is the app's green`, (await ev(`getComputedStyle(document.querySelector('.macro-ring-part')).stroke`)) === 'rgb(56, 109, 87)')
-  check(`${tag}: the text uses the app's font and color`, await ev(`(()=>{const s=getComputedStyle(document.querySelector('[role=status]'));return s.color==='rgb(15, 23, 42)'&&s.fontFamily===getComputedStyle(document.body).fontFamily})()`))
+  check(`${tag}: the background is the app's white page`, (await ev(`getComputedStyle(${box}).backgroundColor`)) === 'rgb(255, 255, 255)', await ev(`getComputedStyle(${box}).backgroundColor`))
+  check(`${tag}: the loading ring is the app's blue`, (await ev(`getComputedStyle(document.querySelector('.macro-ring-part')).stroke`)) === 'rgb(11, 87, 208)')
+  check(`${tag}: the text uses the app's font and color`, await ev(`(()=>{const s=getComputedStyle(document.querySelector('[role=status]'));return s.color==='rgb(31, 31, 31)'&&s.fontFamily===getComputedStyle(document.body).fontFamily})()`))
   check(`${tag}: no scan frame yet`, !(await ev(`!!document.querySelector('.border-brand')`)))
   check(`${tag}: the digits box is there from the start`, await ev(`!!document.querySelector('input[aria-label="Barcode digits"]')`))
 

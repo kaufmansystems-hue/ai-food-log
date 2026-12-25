@@ -4,7 +4,7 @@ import { LogWeightSheet } from './Coach.tsx'
 import MealLogSheet from './MealLogSheet.tsx'
 import Sheet from './Sheet.tsx'
 import { Toast, useToast } from './Toast.tsx'
-import { Button, Card, LinkButton, inputClass, labelClass } from './ui.tsx'
+import { Button, Card, LinkButton, inputClass, labelClass, pillClass } from './ui.tsx'
 import { acceptCoach, logPlanned, lookAtCode, openClients, planKey, shareWeight, stopCoach } from '../services/coaching.ts'
 import { firstName } from '../services/chat.ts'
 import { todayStr } from '../services/dates.ts'
@@ -51,7 +51,7 @@ function WeightChoice({ value, onPick, disabled }: { value: WeightShare | null; 
           aria-checked={value === c.id}
           disabled={disabled}
           onClick={() => onPick(c.id)}
-          className={`flex w-full items-center gap-3 rounded-control border px-3 py-2.5 text-left ${value === c.id ? 'border-accent bg-accent-soft' : 'border-line bg-card'}`}
+          className={`flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left ${value === c.id ? 'bg-accent-soft' : 'bg-soft'}`}
         >
           <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${value === c.id ? 'border-accent' : 'border-edge'}`}>
             {value === c.id && <span className="size-2.5 rounded-full bg-accent" />}
@@ -138,7 +138,6 @@ export default function HealthCoachCard({ onChanged }: { onChanged: () => void }
   const coach = d.healthCoach
   return (
     <Card className="space-y-3 p-card">
-      <h2 className="text-title font-extrabold tracking-tight">Health coach</h2>
       {coach ? (
         <>
           <p className="text-sm">
@@ -173,7 +172,7 @@ export default function HealthCoachCard({ onChanged }: { onChanged: () => void }
           </Button>
         </>
       )}
-      <div className="border-t border-line pt-3">
+      <div className="pt-3">
         {!d.clients && <p className="mb-3 text-sm text-muted">Coach other people yourself. Your own diary and macros stay separate and private.</p>}
         <Button variant="soft" onClick={openClients}>
           {d.clients ? 'My clients' : 'Coach someone'}
@@ -252,7 +251,7 @@ export function PlannedMeals({ date, say }: { date: string; say: (message: strin
   return (
     <section aria-label="Meal plan" className="rounded-card bg-fast-bg p-card pb-2 text-fast-ink">
       <h2 className="text-title font-extrabold tracking-tight">{date === todayStr() ? `${coach} planned for today` : `${coach} planned for this day`}</h2>
-      <ul className="divide-y divide-fast-ring">
+      <ul className="space-y-1">
         {plan.meals.map(({ meal, items, done }) => {
           const t = sumMacros(items)
           return (
@@ -275,7 +274,7 @@ export function PlannedMeals({ date, say }: { date: string; say: (message: strin
                   <Button size="md" disabled={busy} aria-label={`Log ${MEAL_NAME[meal].toLowerCase()}`} onClick={() => void log(meal, items)}>
                     Log it
                   </Button>
-                  <LinkButton className="h-8 px-2" aria-label={`Change and log ${MEAL_NAME[meal].toLowerCase()}`} onClick={() => setChanging({ meal, items })}>
+                  <LinkButton className="h-11 px-2" aria-label={`Change and log ${MEAL_NAME[meal].toLowerCase()}`} onClick={() => setChanging({ meal, items })}>
                     Change
                   </LinkButton>
                 </span>
@@ -344,12 +343,12 @@ export function ClientsSwitch({ clients = false, onMine }: { clients?: boolean; 
   const count = useLiveQuery(async () => (await shared.device.get('main'))?.clients ?? 0) ?? 0
   if (!count && !clients) return null
   const item = (label: string, on: boolean, go?: () => void) => (
-    <button type="button" aria-pressed={on} onClick={on ? undefined : go} className={`h-10 flex-1 rounded-[5px] border text-sm font-bold ${on ? 'border-line bg-card text-ink' : 'border-transparent text-muted'}`}>
+    <button type="button" aria-pressed={on} onClick={on ? undefined : go} className={`${pillClass(on)} flex-1`}>
       {label}
     </button>
   )
   return (
-    <div role="group" aria-label="Me or my clients" className="flex rounded-control bg-soft p-0.5">
+    <div role="group" aria-label="Me or my clients" className="flex gap-2">
       {item('My day', !clients, onMine)}
       {item('My clients', clients, openClients)}
     </div>

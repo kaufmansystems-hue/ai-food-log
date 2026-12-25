@@ -45,7 +45,7 @@ function RecentlyDeleted({ onClose, onMessage }: { onClose: () => void; onMessag
     <Sheet title="Recently deleted" onClose={onClose}>
       {error && <p className="mb-2 text-sm text-danger">{error}</p>}
       {list?.length === 0 && <p className="py-3 text-sm text-muted">Nothing here. Deleted foods and recipes stay for 90 days.</p>}
-      <ul className="divide-y divide-line">
+      <ul >
         {list?.map((d) => (
           <li key={d.id} className="flex items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
@@ -87,15 +87,14 @@ export default function FamilyCard() {
 
   return (
     <Card className="space-y-3 p-card">
-      <h2 className="text-title font-extrabold tracking-tight">Family</h2>
       <div>
         <p className="font-bold">{account?.name}</p>
         {account?.email && <p className="text-sm text-muted">Signed in with Google as {account.email}</p>}
         <SyncLine />
       </div>
       <div>
-        <p className="text-eyebrow font-bold uppercase tracking-wider text-muted">{family.name}</p>
-        <ul aria-label="Family members" className="divide-y divide-line">
+        <p className="text-eyebrow font-bold text-muted">{family.name}</p>
+        <ul aria-label="Family members" >
           {me.people.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2">
               <span className="text-sm">

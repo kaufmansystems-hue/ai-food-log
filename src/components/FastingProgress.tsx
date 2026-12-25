@@ -119,7 +119,7 @@ export default function FastingProgress({ range, mode }: { range: Range; mode: b
             <p className="text-xs text-muted">{compare(snacksNow, snacksThen, false)}</p>
           </div>
         </div>
-        <p className="mt-1 text-[11px] text-muted">Compared with {before[range]}.</p>
+        <p className="mt-1 text-xs text-muted">Compared with {before[range]}.</p>
       </Card>
       <Card className="p-card">
         <h2 className="text-title font-extrabold tracking-tight">Hunger during fasts</h2>

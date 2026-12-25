@@ -42,7 +42,7 @@ try {
   check('the last food of yesterday started a fast by itself, from when it was eaten', list.length === 1 && list[0].auto && list[0].start === dinner.getTime() && list[0].end === undefined, JSON.stringify(list))
   check('with nothing planned it aims for 16 hours', list[0]?.goalHours === 16 && list[0]?.type === '16:8', JSON.stringify(list[0]))
   let t = await text()
-  check('Today has a small fasting card while a fast runs (Fasting mode off)', t.includes('FASTING · 16:8') || /Fasting · 16:8/i.test(t), t.slice(0, 600))
+  check('Today has a small fasting card while a fast runs (Fasting mode off)', /Fasting, 16:8/i.test(t), t.slice(0, 600))
   await shot('01-today-small-card')
 
   // A fasting drink doesn't end it.
@@ -54,18 +54,16 @@ try {
   check('food after a fast that started by itself ends it, crossing midnight', list[0].end && list[0].end - list[0].start > 12 * H && day(list[0].start) !== day(list[0].end), JSON.stringify(list[0]))
   check('quietly, with no question, for someone not using Fasting mode', !(await has('End your fast now?')))
 
-  // ---------- The Fasting screen, from the Log screen's "More ways to log" ----------
+  // ---------- The Fasting screen, from its tab ----------
   await clear('entries', 'fasting')
   await reload()
-  await click('Log food'); await wait(400)
-  check('the Log screen offers Fasting under More ways to log', await has('Fasting') && (await text()).includes('Start or end a fast'))
-  await click('Fasting', false); await wait(800)
+  await click('Fasting'); await wait(800)
   t = await text()
-  check('not fasting: it says so and offers the kinds of fast', t.includes('Not fasting.') && ['16:8', '18:6', '20:4', '24 h', '36 h', '42 h', 'Custom'].every((x) => t.includes(x)), t.slice(0, 500))
+  check('not fasting: it says so and offers the kinds of fast', t.includes("You're not fasting") && ['16:8', '18:6', '20:4', '24 h', '36 h', '42 h', 'Custom'].every((x) => t.includes(x)), t.slice(0, 500))
   await shot('02-not-fasting')
   await click('24 h'); await click('Start fast'); await wait(800)
   t = await text()
-  check('Start fast starts one', t.includes("You're fasting.") && /Fasting · 24-hour fast/i.test(t) && /\b0:0[01]\b/.test(t) && /(24 h 0 m|23 h 59 m) to go/.test(t), t.slice(0, 500))
+  check('Start fast starts one', t.includes("You're fasting") && /\b0:0[01]\b/.test(t) && /(24 h 0 m|23 h 59 m) to go/.test(t), t.slice(0, 500))
   check('stages: under 18 h, next at 18 h', t.includes('Now: digesting and settling · Next at 18 h: burning stored sugar'))
   check('no salt tip before 16 hours', !t.includes('Salt and water'))
 
@@ -77,7 +75,7 @@ try {
   t = await text()
   const len = Date.now() - new Date(local(startAt)).getTime()
   check('a fixed start time shows at once: time fasted and time to go', t.includes(`${Math.floor(len / H)}:${String(Math.floor(len / 60000) % 60).padStart(2, '0')}`) && t.includes(`${hm(24 * H - len)} to go`), t.slice(0, 400))
-  check('the start and end chips', /Started \w{3} \d+:\d\d (am|pm)/.test(t) && /Ends \w{3} \d+:\d\d (am|pm)/.test(t))
+  check('the start and end chips', /Started\s+\w{3} \d+:\d\d (am|pm)/i.test(t) && /Ends\s+\w{3} \d+:\d\d (am|pm)/i.test(t))
   check('the salt and water card after 16 hours', t.includes('Past 16 hours: a pinch of salt in water keeps headaches away.'))
   check('no health warnings', !/doctor|consult|medical|warning|pregnan|diabet/i.test(t))
   await shot('03-fasting-now')
@@ -85,7 +83,7 @@ try {
   // Stages
   await click('Now: digesting and settling', false); await wait(500)
   t = await text()
-  check('Stages: the heading line and every stage in Fung\'s words', t.includes("What's happening.") && t.includes('As Dr. Jason Fung explains it') && t.includes('Under 18 h') && t.includes('Insulin starts to fall as your last meal is absorbed.') && t.includes('Metabolic rate is up about 3.6%. Hunger usually peaks around day 2, then eases.'), t.slice(0, 500))
+  check('Stages: the heading line and every stage in Fung\'s words', t.includes("What's happening") && t.includes('As Dr. Jason Fung explains it') && t.includes('Under 18 h') && t.includes('Insulin starts to fall as your last meal is absorbed.') && t.includes('Metabolic rate is up about 3.6%. Hunger usually peaks around day 2, then eases.'), t.slice(0, 500))
   check('you are about here, on the stage you are in', (await ev(`document.querySelector('[aria-current=step]')?.innerText`))?.includes("Digesting and settling") && t.includes("You're about here"))
   await shot('04-stages')
   await click('Back to my fast')
@@ -93,13 +91,13 @@ try {
   // Fasting drinks
   await click('Log Water'); await click('Log Water'); await wait(400)
   check('one tap logs a drink, with a count for today', (await ev(`document.querySelector('[aria-label="Log Water"]').innerText`)).replace(/\s+/g, ' ') === 'Water ×2')
-  await click('Log Bone broth'); await wait(700)
+  await click('Log Bone broth'); await wait(700); await click('Close')
   const broth = (await all('entries')).find((e) => /broth/i.test(e.name))
   check('bone broth goes in the diary with its calories and sodium', broth && broth.calories > 0 && broth.sodium > 0 && broth.fastingDrink, JSON.stringify(broth))
   check('and the fast keeps going', (await fasts()).at(-1).end === undefined && !(await has('End your fast now?')))
 
   // How do you feel?
-  await click('How do you feel?'); await wait(400)
+  await click('How do you feel?', false); await wait(400)
   t = await text()
   check('how do you feel: hunger levels and feelings', ['None', 'Mild', 'Some', 'Strong', 'Very', 'Feel great', 'Focused', 'Tired', 'Headache', 'Cold', 'Irritable'].every((x) => t.includes(x)) && /16 h 4\d m into your 24-hour fast/.test(t), t.slice(-700))
   check("Fung's tip under the choices", t.includes('Hunger comes in waves') && t.includes('This one usually passes in 20 to 30 minutes. Try sparkling water or a hot tea.'))
@@ -121,7 +119,7 @@ try {
   await click('Yes'); await wait(700)
   list = await fasts()
   check('Yes ends the fast when the food was eaten', list.at(-1).end && Math.abs(list.at(-1).end - Date.now()) < 3 * 60_000, JSON.stringify(list.at(-1)))
-  check('and says how long it was', /Fast complete · 16 h \d+ m/.test(await text()))
+  check('and says how long it was', /Fast complete[ ·,]+16 h \d+ m/.test(await text()))
 
   // ---------- Past the goal, End fast, and breaking it ----------
   await clear('entries', 'fasting')
@@ -138,7 +136,7 @@ try {
   await reload(); await click('Today')
   await click('Open fasting'); await wait(700)
   t = await text()
-  check('past its goal the ring says so and keeps counting', t.includes('Goal reached · 26 h 10 m') && t.includes('26:10'), t.slice(0, 400))
+  check('past its goal the ring says so and keeps counting', t.includes('Goal reached') && t.includes('26 h 10 m') && t.includes('26:10'), t.slice(0, 400))
   check('stages at 26 hours', t.includes('Now: making new sugar · Next at 36 h: switching to fat'))
   check('recent fasts can be opened to fix them', (await ev(`document.querySelectorAll('[aria-label="Recent fasts"] li').length`)) === 3)
   await shot('07-goal-reached')
@@ -169,10 +167,10 @@ try {
   check('and Undo puts it back', (await fasts()).length === before)
 
   // ---------- The week planner ----------
-  await click('Week plan'); await wait(600)
+  await click('Week plan', false); await wait(600)
   await click('3 × 24 h'); await wait(600)
   t = await text()
-  check('a weekly plan fills the week', t.includes('3 fasts planned · 72 hours') && (t.match(/24-hour fast/g) ?? []).length >= 3 && t.includes('Eating day'), t.slice(0, 900))
+  check('a weekly plan fills the week', t.includes('3 fasts planned, 72 hours') && (t.match(/24-hour fast/g) ?? []).length >= 3 && t.includes('Eating day'), t.slice(0, 900))
   check('it says dinner to dinner, with times', /Dinner to dinner · \w{3} 8 pm → \w{3} 8 pm/.test(t))
   await shot('09-planner')
   await click('Next week'); await wait(500)
@@ -186,14 +184,14 @@ try {
   check('the moved week is saved', weekRec && weekRec.fasts.length === 3 && weekRec.fasts.some((p) => p.movedFrom), JSON.stringify(weekRec))
   await click('+ Add a fast'); await wait(300)
   await click('16:8'); await click('Add'); await wait(600)
-  check('+ Add a fast adds one, and the totals follow', await has('4 fasts planned · 88 hours'), (await text()).slice(0, 300))
+  check('+ Add a fast adds one, and the totals follow', await has('4 fasts planned, 88 hours'), (await text()).slice(0, 300))
   await shot('10-planner-moved')
   await click('Previous week'); await wait(300)
   await click('Back to fasting'); await wait(400)
   check('the next planned fast shows on the Fasting screen', /Next fast: \w{3}, \d+ hours from \d/.test(await text()))
 
   // ---------- Fasting mode on Today ----------
-  await click('Settings'); await wait(700)
+  await click('Settings'); await click('Fasting'); await wait(700)
   t = await text()
   check('Settings has a Fasting section with every setting', ['Fasting mode', 'Weekly plan', 'Usual eating window', 'Start and end automatically', 'Fasting drinks', 'A little cream in coffee', 'Hunger check-ins', 'Salt and water tips', 'Reminders'].every((x) => t.includes(x)) && t.includes('Coming with the next app update'), t.slice(0, 200))
   check('the weekly plan shows there too', t.includes('3 × 24 h'))
@@ -211,7 +209,7 @@ try {
   await click('Today'); await wait(600)
   await ev(`document.querySelector('main').scrollTo(0,0)`)
   t = await text()
-  check('Fasting mode: Today leads with the fasting card, then times you ate, then calories', t.indexOf('Times you ate today') > -1 && t.indexOf('Times you ate today') < t.indexOf('Calories') && /Fast complete|Not fasting|Fasting ·/i.test(t), t.slice(0, 600))
+  check('Fasting mode: Today leads with the fasting card, before calories, and has the times I ate', t.includes('Times you ate today') && t.search(/Fast complete|Not fasting|Fasting,/i) > -1 && t.search(/Fast complete|Not fasting|Fasting,/i) < t.indexOf('calories'), t.slice(0, 600))
   check('the next fast on Today', /Next: [\w']+ \d+-hour fast starts \d/.test(t) || t.includes('Next:'), t.slice(0, 500))
   await shot('12-today-fasting-mode')
   await click('Previous day'); await wait(500)
@@ -263,7 +261,7 @@ try {
   check('the desktop sidebar has Fasting', (await ev(`document.querySelector('nav[aria-label="Main screens"]').innerText`)).includes('Fasting'))
   await click('Fasting'); await wait(800)
   await shot('15-desktop-fasting')
-  await click('Week plan'); await wait(600)
+  await click('Week plan', false); await wait(600)
   await shot('16-desktop-planner')
   check('the planner works on a computer', await has('fasts planned'))
 } catch (e) {

@@ -79,7 +79,7 @@ export default function NameSearch({ label = 'Name', value, onChange, onPick, ma
         </span>
       </label>
       {nothing && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-control border border-line bg-card shadow-lg">
+        <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-control bg-(--g-card) shadow-toast">
           <NoFoodsFound
             compact
             text={value}
@@ -97,7 +97,7 @@ export default function NameSearch({ label = 'Name', value, onChange, onPick, ma
         <ul
           aria-label="Matching foods"
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 divide-y divide-line overflow-y-auto overscroll-contain rounded-control border border-line bg-card shadow-lg"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto overscroll-contain rounded-control bg-(--g-card) shadow-toast"
         >
           <SearchSections
             search={search}

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import LoadingWords from './LoadingWords.tsx'
+import { Switch } from './FastRing.tsx'
 import { Button, Card } from './ui.tsx'
 import { workerFetch } from '../services/ai.ts'
 import { getSettings, openProfileId, saveSettings, shared } from '../services/db.ts'
 import { problemText } from '../services/problems.ts'
 import { syncNow } from '../services/sync.ts'
-import { TroubleDot, checkBackupHealth, useBackupTrouble } from '../services/backupHealth.tsx'
+import { checkBackupHealth, useBackupTrouble } from '../services/backupHealth.tsx'
 
 interface Info {
   key: string
@@ -80,30 +81,30 @@ function BackupGroup({ title, list, onPick }: { title: string; list: Info[]; onP
   }
   const toggle = (m: string) => setOpen((now) => { const next = new Set(now); if (next.has(m)) next.delete(m); else next.add(m); return next })
   return (
-    <section aria-label={`${title} backups`} className="rounded-control border border-line px-3 py-1">
-      <h4 className="pt-2 text-eyebrow font-bold tracking-wider text-muted uppercase">{title}</h4>
-      <ul className="divide-y divide-line text-sm">
+    <section aria-label={`${title} backups`} className="rounded-control bg-soft px-3 py-1">
+      <h4 className="pt-2 text-eyebrow font-bold tracking-wider text-muted">{title}</h4>
+      <ul className=" text-sm">
         {sorted.slice(0, 3).map((info) => <BackupRow key={info.key} info={info} onPick={onPick} />)}
       </ul>
       {rest.length > 0 && !older && (
-        <button onClick={() => setOlder(true)} className="w-full border-t border-line py-2.5 text-left text-sm font-bold text-accent">
+        <button onClick={() => setOlder(true)} className="w-full py-2.5 text-left text-sm font-bold text-accent">
           Show older ({rest.length})
         </button>
       )}
       {older &&
         months.map(([m, items]) => (
-          <div key={m} className="border-t border-line">
+          <div key={m} className="">
             <button onClick={() => toggle(m)} aria-expanded={open.has(m)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm font-bold">
               <span>{m}</span>
               <span className="text-xs font-normal text-muted">
                 {items.length} {items.length === 1 ? 'backup' : 'backups'} {open.has(m) ? '▴' : '▾'}
               </span>
             </button>
-            {open.has(m) && <ul className="divide-y divide-line border-t border-line pl-2 text-sm">{items.map((info) => <BackupRow key={info.key} info={info} onPick={onPick} />)}</ul>}
+            {open.has(m) && <ul className=" pl-2 text-sm">{items.map((info) => <BackupRow key={info.key} info={info} onPick={onPick} />)}</ul>}
           </div>
         ))}
       {older && (
-        <button onClick={() => { setOlder(false); setOpen(new Set()) }} className="w-full border-t border-line py-2.5 text-left text-sm font-bold text-muted">
+        <button onClick={() => { setOlder(false); setOpen(new Set()) }} className="w-full py-2.5 text-left text-sm font-bold text-muted">
           Show fewer
         </button>
       )}
@@ -191,10 +192,6 @@ export default function BackupsCard() {
   if (signedIn === undefined) return null
   return (
     <Card className="space-y-3 p-card">
-      <h2 className="flex items-center gap-2 text-title font-extrabold tracking-tight">
-        Backups
-        {trouble && <TroubleDot />}
-      </h2>
       {trouble && (
         <p data-testid="backup-trouble" className="text-sm text-danger">
           No nightly backup has worked for 3 days or more. Your data is safe on your devices. Tap Back up now to make one; the dot goes away once a backup works.
@@ -223,15 +220,7 @@ export default function BackupsCard() {
             <p className="text-sm text-muted">
               <b className="text-ink">My personal backup</b>: my diary, saved meals, targets, usuals, habits, remembered portions, units, meal times and fasting, every night something changed. Weight and calories burned are never included.
             </p>
-            <button
-              role="switch"
-              aria-checked={on}
-              aria-label="My personal backup"
-              onClick={() => void saveSettings({ personalBackup: !on })}
-              className={`flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 ${on ? 'justify-end bg-accent' : 'justify-start bg-edge'}`}
-            >
-              <span className="size-6 rounded-full bg-card shadow-card" />
-            </button>
+            <Switch on={on} label="My personal backup" onChange={() => void saveSettings({ personalBackup: !on })} />
           </div>
           <Button variant="soft" size="md" disabled={busy} onClick={() => void now()} className="w-full">
             Back up now
@@ -248,7 +237,7 @@ export default function BackupsCard() {
           {!picked && !status.personal?.length && !(status.mayRestoreFamily && status.family.length) && <p className="text-sm text-muted">No backups to restore yet.</p>}
           {!status.mayRestoreFamily && <p className="text-xs text-muted">Only the family's owner can restore the family backup. You can restore your own.</p>}
           {picked && (
-            <div className="space-y-2 rounded-control border border-line p-3" aria-label="Restore a backup">
+            <div className="space-y-2 rounded-control bg-soft p-3" aria-label="Restore a backup">
               <p className="text-sm">
                 <b>{picked.kind === 'family' ? 'Family backup' : 'My backup'}</b> from {when(picked.info.at)}
               </p>

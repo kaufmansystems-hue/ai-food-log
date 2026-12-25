@@ -102,7 +102,7 @@ export default function FoodSheet({
       )}
       {!!(picked ?? food)?.checkLabel?.length && (
         <p className="mb-3 rounded-control bg-warn-soft px-3 py-2 text-sm text-warn">
-          Not known yet: {(picked ?? food)!.checkLabel!.join(', ')}. They count as 0 until you add them from the label (My Foods, then Edit).
+          Not known yet: {(picked ?? food)!.checkLabel!.join(', ')}. They count as 0 until you add them from the label (My foods, then Edit).
         </p>
       )}
       {estimate && !pickedNumbers && <p className="mb-3 rounded-control bg-warn-soft px-3 py-2 text-sm text-warn">Estimate — check the amounts.</p>}
@@ -157,7 +157,7 @@ export default function FoodSheet({
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-control border border-line bg-page py-3">
+    <div className="rounded-control bg-page py-3">
       <div className="text-stat font-extrabold tabular-nums">{value}</div>
       <div className="text-xs text-muted">{label}</div>
     </div>

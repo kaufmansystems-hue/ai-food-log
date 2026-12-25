@@ -56,7 +56,7 @@ export default function RecipeSheet({ onSaved, onClose }: Props) {
               setMode(id)
               setStage({ kind: 'url' })
             }}
-            className={`rounded-full py-2 text-sm font-bold ${mode === id ? 'bg-brand text-card' : 'bg-soft text-brand'}`}
+            className={`rounded-full py-2 text-sm font-bold ${mode === id ? 'bg-brand text-on-brand' : 'bg-soft text-brand'}`}
           >
             {label}
           </button>
@@ -150,7 +150,7 @@ function Preview({ draft: initial, onSaved, onClose }: { draft: RecipeDraft; onS
             ['fat', per.fat],
           ] as const
         ).map(([label, v]) => (
-          <div key={label} className="rounded-control border border-line bg-page py-3">
+          <div key={label} className="rounded-control bg-page py-3">
             <div className="text-stat font-extrabold tabular-nums">{v}</div>
             <div className="text-xs text-muted">{label}</div>
           </div>
@@ -167,7 +167,7 @@ function Preview({ draft: initial, onSaved, onClose }: { draft: RecipeDraft; onS
           className={`${inputClass} w-20! shrink-0`}
         />
       </label>
-      <ul className="mb-4 max-h-48 divide-y divide-line overflow-y-auto text-sm">
+      <ul className="mb-4 max-h-48 overflow-y-auto text-sm">
         {draft.ingredients.map((i, idx) => (
           <li key={idx}>
             <button

@@ -75,20 +75,20 @@ function PhotoCard({ id, photo, skipped, onTake, onSkip }: { id: PhotoId; photo:
   const { step, title, detail, reading } = PHOTO_TEXT[id]
   const busy = photo.status === 'reading'
   return (
-    <div className="rounded-control border border-line p-3">
+    <div className="rounded-control bg-soft p-3">
       <div className="flex items-center gap-3">
         {photo.url ? (
           <img src={photo.url} alt={`${title} photo`} className="size-14 shrink-0 rounded-control object-cover" />
         ) : (
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-ink">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-control bg-soft text-ink">
             <CameraIcon />
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-eyebrow font-bold uppercase tracking-wider text-muted">{step}</span>
+          <span className="block text-eyebrow font-bold text-muted">{step}</span>
           <span className="block font-bold">{title}</span>
           {busy ? (
-            <LoadingWords label={reading} variant="inline" className="" />
+            <LoadingWords label={reading} variant="inline"  />
           ) : (
             <span className="block text-xs text-muted">{photo.status === 'done' ? 'Read. Check it below.' : skipped ? 'Skipped' : detail}</span>
           )}

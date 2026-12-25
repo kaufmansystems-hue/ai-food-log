@@ -12,10 +12,12 @@ try {
   await A.open(3500)
   const code = await startFamily(A, 'alex', 'Millers')
   await A.click('Today'); await wait(500)
-  check('the badge shows on Today once signed in', !!(await badge(A)))
-  check('all synced, with the time', /^All synced · \d/.test(await badge(A)), await badge(A))
+  check('Today stays quiet while everything is synced', !(await badge(A)))
+  await A.click('Settings')
+  check('the badge shows in Settings once signed in', !!(await badge(A)))
+  check('all synced, with the time', /^All synced, \d/.test(await badge(A)), await badge(A))
 
-  await quickAdd(A, 'Badge toast', 120); await wait(400)
+  await quickAdd(A, 'Badge toast', 120); await A.click('Settings')
   check('a change shows as waiting at once', /^\d+ waiting to sync$/.test(await badge(A)), await badge(A))
   // The food is sent, and a moment later its estimated vitamins are too.
   await wait(10_000)
@@ -24,10 +26,10 @@ try {
 
   // No internet for a while
   await A.offline(true)
-  await quickAdd(A, 'Offline toast', 90); await wait(300)
+  await quickAdd(A, 'Offline toast', 90); await A.click('Today')
   await A.ev(`Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});window.dispatchEvent(new Event('offline'))`)
   await A.sync(4500)
-  check('offline: the change waits', /^\d+ waiting to sync$/.test(await badge(A)), await badge(A))
+  check('offline: Today says the change waits', /^\d+ waiting to sync$/.test(await badge(A)), await badge(A))
   await A.ev(`document.querySelector('button[aria-label^="Sync status"]').click()`); await wait(300)
   let t = await A.text()
   check('tapping it shows the last sync time', /Last synced today at/.test(t), t.slice(-500))
@@ -44,7 +46,7 @@ try {
   await A.ev(`document.querySelector('button[aria-label^="Sync status"]').click()`); await wait(300)
   await A.click('Sync now'); await wait(3000)
   check('Sync now sends it', /^All synced/.test(await badge(A)) || (await A.text()).includes('Nothing is waiting'), await badge(A))
-  await A.click('Close')
+  await A.click('Close'); await A.click('Settings')
   check('all synced again', /^All synced/.test(await badge(A)), await badge(A))
 } catch (e) { fail++; console.log('STOPPED', e.message.slice(0, 500)) }
 console.log('problems:', JSON.stringify([...new Set(problems)].slice(0, 6)))

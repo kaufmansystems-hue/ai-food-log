@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { isDesktop } from '../services/desktop.ts'
 import { useBackButton } from '../services/native.ts'
+import { CloseIcon } from './icons.tsx'
 
 interface Props {
   title: string
@@ -10,12 +11,16 @@ interface Props {
   onEnter?: () => void
 }
 
+/** A panel that slides up from the bottom, or a window in the middle on a computer. */
 export default function Sheet({ title, onClose, children, onEnter }: Props) {
   useBackButton(onClose)
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim desk:items-center" onClick={onClose}>
       <div
-        className="max-h-[90%] w-full md:max-w-app overflow-y-auto rounded-t-3xl border-t border-line bg-card p-5 text-ink desk:max-h-[85%] desk:max-w-lg! desk:rounded-card desk:border desk:p-6! desk:shadow-toast"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="on-sheet slide-up max-h-[92%] w-full overflow-y-auto rounded-t-[1.75rem] bg-raised px-5 pt-3 text-ink md:max-w-app desk:max-h-[85%] desk:max-w-lg! desk:rounded-card desk:p-6!"
         style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
@@ -24,15 +29,11 @@ export default function Sheet({ title, onClose, children, onEnter }: Props) {
           onEnter()
         }}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line desk:hidden" />
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="min-w-0 truncate text-title font-extrabold tracking-tight">{title}</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-soft text-xl leading-none text-brand"
-          >
-            ×
+        <div className="mx-auto mb-2 h-1 w-8 rounded-full bg-line desk:hidden" />
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="min-w-0 truncate text-screen font-medium">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="-mr-2 flex size-12 shrink-0 items-center justify-center rounded-full text-ink">
+            <CloseIcon />
           </button>
         </div>
         {children}

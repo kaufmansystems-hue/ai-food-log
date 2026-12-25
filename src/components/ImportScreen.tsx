@@ -3,8 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import FoodPicker from './FoodPicker.tsx'
 import LoadingWords from './LoadingWords.tsx'
 import { RestoreChoices, longDate, type Note } from './BackupCard.tsx'
-import { ArrowLeftIcon } from './icons.tsx'
-import { Button, Card, DeskScrim, LinkButton, deskWindow } from './ui.tsx'
+import { Button, Card, DeskScrim, LinkButton, deskWindow, TopBar } from './ui.tsx'
 import { backUpNow, type Backup } from '../services/backup.ts'
 import {
   HOW_WORDS,
@@ -104,20 +103,16 @@ export default function ImportScreen({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-label="Import"
         className={`fixed inset-0 z-45 mx-auto md:max-w-app overflow-y-auto bg-page px-page text-ink ${deskWindow}`}
-        style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+        style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
       >
-        <header className="relative flex h-10 items-center justify-center">
-          <button onClick={onClose} aria-label="Back" className="absolute left-0 flex size-10 items-center justify-center rounded-control border border-edge bg-card text-ink">
-            <ArrowLeftIcon />
-          </button>
-          <p className="font-bold">Settings</p>
-        </header>
-        <h1 className="mt-4 text-hero font-extrabold tracking-tight">Import.</h1>
+        <div className="-mx-page">
+          <TopBar title="Import" onBack={onClose} />
+        </div>
 
         {stage.kind === 'start' && (
         <Card className="mt-4 p-card">
           <h2 className="text-title font-extrabold tracking-tight">Files you can import</h2>
-          <ul className="mt-2 divide-y divide-line">
+          <ul className="mt-2">
             {KINDS.map((k) => (
               <li key={k.kind} className="py-2.5">
                 <p className="font-bold">
@@ -270,7 +265,7 @@ function Review({
     <div className="mt-4 space-y-3">
       <Card className="p-card">
         <h2 className="text-title font-extrabold tracking-tight">Check before saving</h2>
-        <ul className="divide-y divide-line">
+        <ul >
           {plan.files.map((f) => (
             <FileCounts key={f.fileName} plan={plan} file={f} />
           ))}
@@ -282,7 +277,7 @@ function Review({
         <Card className="p-card">
           <h2 className="text-title font-extrabold tracking-tight">Spot checks</h2>
           <p className="text-sm text-muted">Each food as it will be saved, for the serving in the file.</p>
-          <ul className="mt-2 divide-y divide-line text-sm">
+          <ul className="mt-2 text-sm">
             {spots.map((s) => (
               <li key={s.name} className="flex items-start justify-between gap-3 py-2">
                 <span className="min-w-0">
@@ -302,7 +297,7 @@ function Review({
         <Card className="p-card">
           <h2 className="text-title font-extrabold tracking-tight">Matches to check</h2>
           <p className="text-sm text-muted">These are only a guess, or no food was found. Pick the right food, or leave the guess.</p>
-          <ul className="mt-2 divide-y divide-line">
+          <ul className="mt-2">
             {doubtful.map((l) => (
               <li key={l.id} className="py-2.5">
                 <p className="font-bold">{l.name}</p>
@@ -321,7 +316,7 @@ function Review({
         <Card className="p-card">
           <h2 className="text-title font-extrabold tracking-tight">Amounts to check</h2>
           <p className="text-sm text-muted">These weren't in grams, so the weight is worked out from the food. You can change any entry afterwards.</p>
-          <ul className="mt-2 divide-y divide-line text-sm">
+          <ul className="mt-2 text-sm">
             {guessed.slice(0, 30).map((g) => (
               <li key={`${g.name}|${g.amount}`} className="py-2">
                 <span className="font-bold">{g.name}</span>: {g.amount} → {g.grams} g

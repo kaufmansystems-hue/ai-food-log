@@ -121,7 +121,7 @@ const pixels = async () => {
   const { data, info } = await sharp(Buffer.from(r.result.data, 'base64')).raw().toBuffer({ resolveWithObject: true })
   return { at: (x, y) => { const i = (Math.round(y) * info.width + Math.round(x)) * info.channels; return [data[i], data[i + 1], data[i + 2]] }, w: info.width, h: info.height, scale: info.width / (await ev('innerWidth')) }
 }
-const isPage = ([r, g, b]) => Math.abs(r - 0xf7) < 4 && Math.abs(g - 0xf6) < 4 && Math.abs(b - 0xf2) < 4
+const isPage = ([r, g, b]) => r > 251 && g > 251 && b > 251
 const isCamera = ([r, g, b]) => r > 240 && g < 20 && b > 240
 const boxRect = () => ev(`(()=>{const b=document.querySelector('[data-reader]');if(!b)return null;const r=b.getBoundingClientRect();return {left:r.left,top:r.top,w:r.width,h:r.height}})()`)
 const seeThrough = () => ev(`document.documentElement.classList.contains('mlkit-scanning')`)
@@ -139,7 +139,7 @@ for (const [name, metrics] of [['phone', PHONE], ['phone at 3x', { ...PHONE, dev
   const b = await boxRect()
   const edges = { 'top left': [1, 1], 'top middle (status bar)': [px.w / 2, 1], 'left edge': [1, px.h / 2], 'right edge': [px.w - 2, px.h / 2], 'bottom (gesture bar)': [px.w / 2, px.h - 2], 'bottom right': [px.w - 2, px.h - 2], 'beside the box': [(b.left - 4) * k, (b.top + b.h / 2) * k] }
   const bad = Object.entries(edges).filter(([, [x, y]]) => !isPage(px.at(x, y))).map(([n, [x, y]]) => `${n}: ${px.at(x, y)}`)
-  check(`${name}: every edge of the screen is solid #F7F6F2, with no camera showing`, bad.length === 0, bad.join('; '))
+  check(`${name}: every edge of the screen is solid, with no camera showing`, bad.length === 0, bad.join('; '))
   check(`${name}: only the scan box shows the camera`, isCamera(px.at((b.left + 12) * k, (b.top + 12) * k)) && isCamera(px.at((b.left + b.w / 2) * k, (b.top + b.h * 0.15) * k)), [px.at((b.left + 12) * k, (b.top + 12) * k)])
   check(`${name}: the box's rounded corners are solid outside the curve`, isPage(px.at((b.left + 1) * k, (b.top + 1) * k)), px.at((b.left + 1) * k, (b.top + 1) * k))
   check(`${name}: the title sits below the status bar (safe-area padding at the top)`, /safe-area-inset-top/.test(await ev(`document.querySelector('.scanner-root:not([data-cover])').style.paddingTop`)))
@@ -156,7 +156,7 @@ for (const [name, metrics] of [['phone', PHONE], ['phone at 3x', { ...PHONE, dev
   f = await frame()
   const exp = around([{ x: want.x - b.left, y: want.y - b.top }, { x: want.x - b.left + want.w, y: want.y - b.top + want.h }])
   check(`${name}: the frame moves onto the barcode`, f && near(f.x, exp.x, 8) && near(f.y, exp.y, 8) && near(f.w, exp.w, 12), JSON.stringify({ f, exp }))
-  check(`${name}: and turns blue`, (await tone()) === 'rgb(47, 111, 237)', await tone())
+  check(`${name}: and turns blue`, (await tone()) === 'rgb(11, 87, 208)', await tone())
   let read = false
   for (let i = 0; i < 40 && !(await text()).includes('Granola bar'); i++) { if ((await frame())?.phase === 'read') read = true; await wait(30) }
   check(`${name}: it holds, then the product opens`, read && (await text()).includes('Granola bar') && Date.now() - t0 >= 700, Date.now() - t0)
@@ -172,7 +172,7 @@ await ev(`__mlk.cb({ barcodes: [{ rawValue: '40000001', cornerPoints: [[2, 3], [
 await wait(300)
 f = await frame()
 check('points off in a corner: the frame does not jump (it stays centred where it was)', f && near(f.x + f.w / 2, rest.x + rest.w / 2, 4) && near(f.y + f.h / 2, rest.y + rest.h / 2, 4), JSON.stringify({ f, rest }))
-check('it turns blue where it is and carries on', (await tone()) === 'rgb(47, 111, 237)' && f.phase !== 'resting', [await tone(), f?.phase])
+check('it turns blue where it is and carries on', (await tone()) === 'rgb(11, 87, 208)' && f.phase !== 'resting', [await tone(), f?.phase])
 for (let i = 0; i < 40 && !(await text()).includes('Granola bar'); i++) await wait(30)
 check('and the product still opens', (await text()).includes('Granola bar'))
 await click('Close')

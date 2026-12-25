@@ -6,20 +6,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const CHROME = process.env.CHROME_BIN ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'google-chrome')
-const PORT = 9433
+const PORT = 9533
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const read = (name) => readFileSync(`reference/icon/${name}`, 'utf8')
 const full = read('macro-ring.svg')
 const foreground = read('macro-ring-foreground.svg')
 const monochrome = read('macro-ring-monochrome.svg')
 
-const GREEN = '#386D57'
-/** The ring on a plain green square, for places that cut their own shape. */
+const TILE = '#D3E3FD'
+/** The ring on a plain pale blue square, for places that cut their own shape. */
 const square = full.replace('rx="36"', 'rx="0"')
-/** Safe-zone artwork on green to the edges, for icons a system may crop to a circle. */
-const maskable = foreground.replace(/(<svg[^>]*>)/, `$1<rect width="108" height="108" fill="${GREEN}"/>`)
-/** The ring in a green circle. */
-const round = full.replace(/<rect[^>]*\/>/, `<circle cx="80" cy="80" r="80" fill="${GREEN}"/>`)
+/** Safe-zone artwork on pale blue to the edges, for icons a system may crop to a circle. */
+const maskable = foreground.replace(/(<svg[^>]*>)/, `$1<rect width="108" height="108" fill="${TILE}"/>`)
+/** The ring in a pale blue circle. */
+const round = full.replace(/<rect[^>]*\/>/, `<circle cx="80" cy="80" r="80" fill="${TILE}"/>`)
 
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
 const jobs = [

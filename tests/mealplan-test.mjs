@@ -63,7 +63,7 @@ try {
   // ---------- The client logs ----------
   await B.click('Today'); await B.sync(2200)
   t = await B.text()
-  check('the client sees the plan on Today, not yet in the diary', t.includes('Alex planned for today') && t.includes('Salmon, 150 g') && t.includes('1,800\nof 1,800 kcal'), t.slice(0, 900))
+  check('the client sees the plan on Today, not yet in the diary', t.includes('Alex planned for today') && t.includes('Salmon, 150 g') && /1,800\s+calories left/.test(t), t.slice(0, 900))
   await B.shot('72-client-plan')
   await B.click('Log dinner'); await wait(700)
   let e = await mine(B, 'entries')

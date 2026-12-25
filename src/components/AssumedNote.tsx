@@ -20,7 +20,7 @@ interface Props {
 export default function AssumedNote({ assumed, onSecond, onSearch, onAmount }: Props) {
   const [open, setOpen] = useState(false)
   const can = !!(onSecond || onSearch || onAmount)
-  const choice = 'flex min-h-12 w-full items-center rounded-control border border-line bg-card px-3 text-left text-sm font-bold'
+  const choice = 'flex min-h-12 w-full items-center rounded-control bg-card px-3 text-left text-sm font-bold'
   const run = (f?: () => void) => () => {
     setOpen(false)
     f?.()

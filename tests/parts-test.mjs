@@ -1,4 +1,5 @@
 // Parts 1 to 3, each at phone and desktop size, through the real screens.
+import { OPEN_MEALS, makeWays } from './ways.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { COMPAT } from './compat.mjs'
@@ -22,14 +23,17 @@ ws.onmessage = (m) => {
   if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') problems.push('error ' + d.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 300))
 }
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
-const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
+const ev = async (expr) => {
+  await ways.ready(expr)
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
 const shot = async (n) => writeFileSync(`${OUT}/${n}.png`, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'))
 const size = async (width, height, mobile) => { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }); await wait(300) }
 const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).trim().split(String.fromCharCode(10)).join(' ')).join(' | ')`)
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const b=[...document.querySelectorAll('button')].reverse().find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (ok !== true) throw new Error(`button "${name}" ${ok} :: ` + (await buttons()).slice(0, 500))
   await wait(300)
 }
@@ -46,6 +50,7 @@ let pass = 0, fail = 0
 const check = (name, ok, extra = '') => { ok ? pass++ : fail++; if (!ok) console.log(`FAIL  ${name}  -> ${JSON.stringify(extra).slice(0, 300)}`) }
 
 await send('Page.enable'); await send('Runtime.enable')
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 await send('Page.addScriptToEvaluateOnNewDocument', { source: COMPAT + `;(()=>{const D=Date;const n=new D();n.setHours(12,30,0,0);const off=n.getTime()-D.now();class F extends D{constructor(...a){a.length?super(...a):super(D.now()+off)}static now(){return D.now()+off}};window.Date=F;
   const f=window.fetch;window.fetch=async(u,o)=>{u=String(u);if(/localhost:41/.test(u))return f(u,o);
     if(u.includes('/usda/search')){const q=decodeURIComponent(u.split('q=')[1]||'').toLowerCase();const foods=q.includes('oat')?[{name:'Oats, raw',per100g:{calories:246,protein:17,carbs:66,fat:7},servingGrams:50}]:[];return new Response(JSON.stringify({foods}),{status:200,headers:{'Content-Type':'application/json'}})}
@@ -146,7 +151,7 @@ try {
     if (RUN.includes('4')) { const { part4 } = await import('./parts4.mjs'); await part4({ tag, seed, click, fill, text, ev, check, shot, wait }) }
     if (RUN.includes('3')) { const { part3 } = await import('./parts3.mjs'); await part3({ tag, seed, click, fill, value, text, ev, dump, check, shot, wait, send, SITE, today }) }
   }
-} catch (e) { fail++; console.log('STOPPED', e.message.slice(0, 600)) }
+} catch (e) { fail++; console.log('STOPPED', e.stack.slice(0, 600)) }
 console.log('problems:', JSON.stringify([...new Set(problems)].slice(0, 5)))
 console.log(`RESULT ${pass} passed, ${fail} failed`)
 chrome.kill()

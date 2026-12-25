@@ -1,6 +1,6 @@
 // The app fills the real screen width on any phone, even with Android's "smallest width" set wider than normal:
-// side spacing is about 3.5% of the width (8 to 16 px), the same for the header, cards and chat bar,
-// and only tablets (768 px and up) get a centred column, at most 720 px. The last card scrolls clear of the chat bar.
+// side spacing is 16 px, the same for the title, the colored blocks and the big Log food button,
+// and only tablets (768 px and up) get a centred column, at most 720 px. The last card scrolls clear of the button.
 import { DESKTOP, S, openChrome, wait } from './cdp.mjs'
 
 const { send, ev, shot, click, check, finish } = await openChrome(9437, S + '/shots-fill')
@@ -12,8 +12,7 @@ const size = async (width, height = 800) => { await send('Emulation.setDeviceMet
 
 /** Left and right gaps, in px, of the parts whose edges should line up. */
 const EDGES = `(()=>{const o={};const m=(k,el)=>{if(!el)return;const r=el.getBoundingClientRect();o[k]=[Math.round(r.left),Math.round(innerWidth-r.right)]};
-  const h=document.querySelector('main header');if(h){const s=getComputedStyle(h);const r=h.getBoundingClientRect();o.header=[Math.round(r.left+parseFloat(s.paddingLeft)),Math.round(innerWidth-r.right+parseFloat(s.paddingRight))]}
-  m('card',document.querySelector('main .rounded-card'));m('chatbar',document.querySelector('input[aria-label="Ask Fuel Log anything"]').parentElement);return o})()`
+  m('title',document.querySelector('main h1')?.parentElement.parentElement.querySelector('h1'));m('card',document.querySelector('main .rounded-card'));m('button',[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Log food'));return o})()`
 
 try {
   await size(360)
@@ -25,50 +24,31 @@ try {
     await size(width)
     await ev(`document.querySelector('main').scrollTo(0,0)`); await wait(200)
     const e = await ev(EDGES)
-    const want = Math.min(16, Math.max(8, width * 0.035))
-    const all = Object.values(e).flat()
-    check(`${width} px: header, card and chat bar all found`, ['header', 'card', 'chatbar'].every((k) => e[k]), JSON.stringify(e))
-    check(`${width} px: they fill the screen with the same side spacing, about ${want.toFixed(1)} px`, all.every((v) => Math.abs(v - want) <= 1), JSON.stringify(e))
+    check(`${width} px: title, card and Log food button all found`, ['title', 'card', 'button'].every((k) => e[k]), JSON.stringify(e))
+    check(`${width} px: they start 16 px in, and the card and button fill the width`, [e.title[0], ...e.card, ...e.button].every((v) => Math.abs(v - 16) <= 1), JSON.stringify(e))
     check(`${width} px: the bottom bar is full width`, (await ev(`document.querySelector('nav').getBoundingClientRect().width`)) === width)
     await ev(`document.querySelector('main').scrollTo(0,99999)`); await wait(300)
-    const gap = await ev(`(()=>{const c=[...document.querySelectorAll('main [class*="rounded-card"]')].filter(e=>e.getBoundingClientRect().height>0).sort((a,b)=>b.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom)[0];return document.querySelector('input[aria-label="Ask Fuel Log anything"]').parentElement.getBoundingClientRect().top-c.getBoundingClientRect().bottom})()`)
-    check(`${width} px: at the bottom, the last card ends above the chat bar`, gap >= 8, gap)
+    const gap = await ev(`(()=>{const c=[...document.querySelectorAll('main [class*="rounded-card"]')].filter(e=>e.getBoundingClientRect().height>0).sort((a,b)=>b.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom)[0];return [...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Log food').getBoundingClientRect().top-c.getBoundingClientRect().bottom})()`)
+    check(`${width} px: at the bottom, the last card ends above the Log food button`, gap >= 8, gap)
     await shot(`fill-${width}`)
   }
 
-  // Every main screen, at a phone size: the last thing on the page scrolls clear of the chat bar, and scrolling down
-  // shows a slim bar at the top with the screen's name, search and settings.
+  // Every main screen, at a phone size: the last thing on the page scrolls clear of the bar and buttons at the bottom.
   await size(360)
-  for (const [tab, title] of [['Today', 'Today'], ['Fasting', 'Fasting'], ['Progress', 'Progress'], ['My Foods', 'My Foods'], ['Settings', null]]) {
-    if (tab === 'Settings') { await ev(`document.querySelector('main').scrollTo(0,0)`); await wait(200); await click('Settings') } else await ev(`[...document.querySelectorAll('nav button')].find(b=>b.innerText.trim()===${JSON.stringify(tab)}).click()`)
-    await wait(900)
-    await ev(`document.querySelector('main').scrollTo(0,0)`); await wait(300)
-    check(`${tab}: no top bar while at the top`, !(await ev(`!!document.querySelector('[aria-label="Top bar"]')`)))
-    await ev(`document.querySelector('main').scrollTo(0,99999)`); await wait(500)
-    const gap = await ev(`(()=>{const m=document.querySelector('main');let b=0;for(const e of m.querySelectorAll('*')){const r=e.getBoundingClientRect();if(r.height>0&&r.width>0&&getComputedStyle(e).visibility!=='hidden')b=Math.max(b,r.bottom)}return Math.round(document.querySelector('input[aria-label="Ask Fuel Log anything"]').parentElement.getBoundingClientRect().top-b)})()`)
-    check(`${tab}: the last thing on the page scrolls clear of the chat bar`, gap >= 4, gap)
-    const top = await ev(`(()=>{const h=document.querySelector('[aria-label="Top bar"]');return h?{text:h.innerText.trim(),top:Math.round(h.getBoundingClientRect().top),search:!!h.querySelector('[aria-label="Search foods"]'),gear:!!h.querySelector('[aria-label="Open settings"]')}:null})()`)
-    if (title) {
-      check(`${tab}: scrolled down, a slim bar is pinned at the top with the name, search and settings`, top && top.text === title && top.top === 0 && top.search && top.gear, JSON.stringify(top))
-      if (tab === 'Today') await shot('fill-slim-today')
-    } else check('Settings itself has no slim bar', !top)
+  for (const tab of ['Today', 'Fasting', 'Progress']) {
+    await click(tab); await wait(700)
+    await ev(`void document.querySelector('main').scrollTo(0,99999)`); await wait(500)
+    const gap = await ev(`(()=>{const m=document.querySelector('main');const fixed=(e)=>{for(;e&&e!==m;e=e.parentElement)if(['fixed','sticky'].includes(getComputedStyle(e).position))return true;return false};let b=0,top=document.querySelector('nav').getBoundingClientRect().top;for(const e of document.querySelectorAll('main *, main ~ *')){const r=e.getBoundingClientRect();if(!r.height||!r.width||getComputedStyle(e).visibility==='hidden')continue;if(!m.contains(e)||fixed(e)){if(e.tagName==='BUTTON'&&r.top>innerHeight/2)top=Math.min(top,r.top);continue}b=Math.max(b,r.bottom)}return Math.round(top-b)})()`)
+    check(`${tab}: the last thing on the page scrolls clear of the bottom`, gap >= 0, gap)
   }
-  await ev(`[...document.querySelectorAll('nav button')].find(b=>b.innerText.trim()==='Today').click()`); await wait(700)
-  await ev(`document.querySelector('main').scrollTo(0,99999)`); await wait(400)
-  await click('Open settings'); await wait(800)
-  check('the slim bar\'s gear opens Settings', (await ev(`document.body.innerText`)).includes('Backups'))
-  await ev(`[...document.querySelectorAll('nav button')].find(b=>b.innerText.trim()==='Fasting').click()`); await wait(700)
-  await ev(`document.querySelector('main').scrollTo(0,99999)`); await wait(400)
-  await click('Search foods'); await wait(800)
-  check('the slim bar\'s search opens Search', await ev(`!!document.querySelector('main input[type=search], main input[placeholder*="Search" i]')`))
-  await ev(`[...document.querySelectorAll('nav button')].find(b=>b.innerText.trim()==='Today').click()`); await wait(700)
+  await click('Today'); await wait(500)
 
   // A tablet: a centred column, at most 720 px, while the bottom bar stays full width.
   await size(1000, 1200)
   await ev(`document.querySelector('main').scrollTo(0,0)`); await wait(200)
   const t = await ev(EDGES)
   check('tablet: the content is a centred column of 720 px or less', t.card && Math.abs(t.card[0] - t.card[1]) <= 1 && 1000 - t.card[0] - t.card[1] <= 720 && 1000 - t.card[0] - t.card[1] >= 640, JSON.stringify(t))
-  check('tablet: the chat bar lines up with the cards', t.chatbar && Math.abs(t.chatbar[0] - t.card[0]) <= 1, JSON.stringify(t))
+  check('tablet: the Log food button lines up with the cards', t.button && Math.abs(t.button[0] - t.card[0]) <= 1, JSON.stringify(t))
   check('tablet: the bottom bar is full width', (await ev(`document.querySelector('nav').getBoundingClientRect().width`)) === 1000)
   await shot('fill-tablet')
 

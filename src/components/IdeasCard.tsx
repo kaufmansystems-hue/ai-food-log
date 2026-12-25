@@ -31,12 +31,11 @@ export default function IdeasCard() {
   if (!main) return null
   return (
     <Card className="space-y-3 p-card">
-      <h2 className="text-title font-extrabold tracking-tight">Ideas</h2>
       <p className="text-sm text-muted">Sent from the landing page's "Send my idea". Only you can see these.</p>
       {error && <p className="text-sm text-danger">{error}</p>}
       {ideas?.length === 0 && <p className="text-sm text-muted">No ideas yet.</p>}
       {!!ideas?.length && (
-        <ul aria-label="Ideas" className="divide-y divide-line">
+        <ul aria-label="Ideas" >
           {ideas.map((i) => (
             <li key={i.id} className="py-3">
               <p className="text-sm whitespace-pre-wrap">{i.text}</p>

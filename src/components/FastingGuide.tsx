@@ -8,9 +8,11 @@ import { Capacitor } from '@capacitor/core'
 import Sheet from './Sheet.tsx'
 import { Chip, Switch } from './FastRing.tsx'
 import { DotSwatch } from './FoodDot.tsx'
-import { Button, Card, LinkButton, inputClass } from './ui.tsx'
+import { Button, Card, LinkButton, ScreenHeader, TopBar, inputClass, pillClass } from './ui.tsx'
+import { MenuButton } from './MenuSheet.tsx'
+import AccountButton from './AccountButton.tsx'
 import { ChevronRightIcon, SearchIcon } from './icons.tsx'
-import { db, saveSettings, type Fast, type Feeling, type Food, type Settings } from '../services/db.ts'
+import { db, saveSettings, type Fast, type Food, type Settings } from '../services/db.ts'
 import { todayStr } from '../services/dates.ts'
 import { searchFoods, searchSaved } from '../services/foods.ts'
 import { drinksOn, logNamedMeal, prepTicks, tapDrink, togglePrep, usePlanFromNextWeek } from '../services/fasting.ts'
@@ -18,7 +20,6 @@ import {
   CREAM_TBSP_LIMIT,
   ELECTROLYTE_BUTTONS,
   FAT_TARGET,
-  FEELINGS,
   GUIDE_PLANS,
   LONGER_FASTS,
   SALT_NOTE,
@@ -26,7 +27,6 @@ import {
   creamToday,
   fatShare,
   weekStartOf,
-  saltNoteFor,
   weekGrid,
   type FastingSettings,
   type PlanTag,
@@ -63,28 +63,27 @@ export type GuideGo =
 
 export type Section = 'now' | 'plans' | 'guide'
 
-/** "Fasting", my plan, and the Now · Plans · Guide switch. */
-export function FastingTop({ section, plan, onSection }: { section: Section; plan: string; onSection: (s: Section) => void }) {
+/** "Fasting", and the Now, Plans and Guide switch. */
+export function FastingTop({ section, onSection, onMenu }: { section: Section; onMenu: () => void; onSection: (s: Section) => void }) {
   const tabs: [Section, string][] = [
     ['now', 'Now'],
     ['plans', 'Plans'],
     ['guide', 'Guide'],
   ]
   return (
-    <div className="space-y-3 px-page pt-6 desk:max-w-6xl">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-hero font-extrabold tracking-tight">Fasting</h1>
-        <span className="truncate text-sm text-muted">Plan: {plan}</span>
-      </div>
-      <div role="tablist" aria-label="Fasting sections" className="grid grid-cols-3 gap-1 rounded-xl bg-line p-1 desk:max-w-md">
+    <div className="desk:max-w-6xl">
+      <ScreenHeader
+        title="Fasting"
+        right={
+          <div className="flex shrink-0 items-center">
+            <MenuButton onClick={onMenu} />
+            <AccountButton />
+          </div>
+        }
+      />
+      <div role="tablist" aria-label="Fasting sections" className="flex gap-2 px-page">
         {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={section === id}
-            onClick={() => onSection(id)}
-            className={`rounded-[9px] py-2.5 text-sm ${section === id ? 'bg-card font-bold text-ink shadow-card' : 'font-medium text-muted'}`}
-          >
+          <button key={id} role="tab" aria-selected={section === id} onClick={() => onSection(id)} className={pillClass(section === id)}>
             {label}
           </button>
         ))}
@@ -95,41 +94,13 @@ export function FastingTop({ section, plan, onSection }: { section: Section; pla
 
 // ---------- Now: how do you feel, and electrolytes ----------
 
-/** The feeling buttons on Now. Headache, cramps, dizzy or tired show the salt note. */
-export function FeelingsCard({ picked, onPick, onElectrolytes, onSave }: { picked: Feeling[]; onPick: (f: Feeling[]) => void; onElectrolytes: () => void; onSave: () => void }) {
-  const shown: Feeling[] = ['great', 'headache', 'cramps', 'tired', 'dizzy', 'focused', 'cold', 'irritable']
-  return (
-    <Card className="space-y-3 px-4 py-3.5">
-      <h2 className="font-extrabold">How do you feel?</h2>
-      <div role="group" aria-label="Feelings" className="flex flex-wrap gap-2">
-        {shown.map((id) => {
-          const f = FEELINGS.find((x) => x.id === id)!
-          const on = picked.includes(id)
-          return (
-            <button
-              key={id}
-              aria-pressed={on}
-              onClick={() => onPick(on ? picked.filter((x) => x !== id) : [...picked, id])}
-              className={`rounded-full border px-3.5 py-2 text-sm ${on ? 'border-brand bg-soft font-bold' : 'border-line bg-card'}`}
-            >
-              {f.label}
-            </button>
-          )
-        })}
-      </div>
-      {saltNoteFor(picked) && <SaltNote onElectrolytes={onElectrolytes} />}
-      <LinkButton onClick={onSave}>{picked.length ? 'Add hunger and save ›' : 'Check in with hunger level ›'}</LinkButton>
-    </Card>
-  )
-}
-
 /** The soft green salt note, with a link to Electrolytes. */
 export function SaltNote({ onElectrolytes }: { onElectrolytes: () => void }) {
   return (
-    <div role="note" className="flex items-center justify-between gap-3 rounded-xl bg-soft px-3.5 py-3">
+    <div role="note" className="flex items-center justify-between gap-3 rounded-2xl bg-soft px-3.5 py-3">
       <span className="text-sm leading-snug">{SALT_NOTE}</span>
-      <button onClick={onElectrolytes} className="shrink-0 text-sm font-bold whitespace-nowrap text-accent">
-        Electrolytes ›
+      <button onClick={onElectrolytes} className="min-h-11 shrink-0 text-sm font-medium whitespace-nowrap text-accent">
+        Electrolytes
       </button>
     </div>
   )
@@ -154,9 +125,9 @@ export function ElectrolytesCard({ s, say, only, title = 'Electrolytes today' }:
             key={b.label}
             aria-label={`Electrolytes: log ${b.label}`}
             onClick={() => void tapDrink(b.drink).then((back) => say(`${b.label} ×${(counts[b.drink] ?? 0) + 1}`, back))}
-            className="flex min-w-0 flex-col items-center gap-0.5 rounded-xl border border-line bg-page px-1 py-2.5"
+            className="flex min-w-0 flex-col items-center gap-0.5 rounded-2xl bg-page px-1 py-2.5"
           >
-            <span className="text-lg leading-tight font-extrabold text-brand tabular-nums" data-count={b.label}>
+            <span className="text-name leading-tight font-extrabold text-brand tabular-nums" data-count={b.label}>
               {counts[b.drink] ?? 0}
             </span>
             <span className="max-w-full truncate text-xs text-muted">{b.label}</span>
@@ -185,7 +156,7 @@ function WeekGrid({ pattern, label }: { pattern: string; label: string }) {
     <div role="img" aria-label={`${label}: week grid`} className="grid grid-cols-7 gap-1.5">
       {weekGrid(pattern).map((d, i) => (
         <div key={i} className="flex flex-col items-center gap-1">
-          <span className="text-[11px] font-bold text-muted">{d.label}</span>
+          <span className="text-xs font-bold text-muted">{d.label}</span>
           {d.meals.map((meal, j) => (
             <span key={j} data-meal={meal ? 'e' : 'f'} className={`h-2 w-full rounded-full ${meal ? 'bg-accent' : 'bg-soft'}`} />
           ))}
@@ -220,24 +191,24 @@ export function PlansView({ s, say, go }: { s: FastingSettings; say: Say; go: (g
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-5 rounded-full bg-soft" /> Fasting
         </span>
-        <span>Each day: breakfast · lunch · dinner</span>
+        <span>Each day: breakfast, lunch, dinner</span>
       </div>
       <ul aria-label="Plans" className="space-y-3 desk:grid desk:grid-cols-2 desk:gap-4 desk:space-y-0">
         {shown.map((p) => {
           const current = s.plan === p.id
           return (
             <li key={p.id}>
-              <Card className={`space-y-3 p-4 ${current ? 'border-accent!' : ''}`}>
+              <Card className={`space-y-3 p-4 `}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-extrabold">{p.name}</h2>
                     <p className="text-sm text-muted">{p.how}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-[11px] font-bold text-brand">{p.tag}</span>
+                  <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-xs font-bold text-brand">{p.tag}</span>
                 </div>
                 <WeekGrid pattern={p.pattern} label={p.name} />
                 {current ? (
-                  <p className="text-center text-sm font-bold text-brand">Your plan this week ✓</p>
+                  <p className="text-center text-sm font-bold text-brand">Your plan this week</p>
                 ) : (
                   <Button size="md" variant="soft" className="w-full" aria-label={`Use this plan: ${p.name}`} onClick={() => void use(p.id, p.name)}>
                     Use this plan
@@ -286,7 +257,7 @@ export function GuideList({ settings, go }: { settings: Settings; go: (g: GuideG
       {query.trim().length >= 2 && (
         <Card className="px-4 py-1">
           {hits.length ? (
-            <ul aria-label="Guide search results" className="divide-y divide-line">
+            <ul aria-label="Guide search results" >
               {hits.map((h) => (
                 <li key={h.id}>
                   <button onClick={() => go({ to: 'page', page: h.id })} className="w-full py-3 text-left">
@@ -303,7 +274,7 @@ export function GuideList({ settings, go }: { settings: Settings; go: (g: GuideG
       )}
       <ModeCard fat={fat} />
       <Card className="px-4 py-1">
-        <ul aria-label="Guide pages" className="divide-y divide-line">
+        <ul aria-label="Guide pages" >
           {GUIDE_ROWS.map((r) => (
             <li key={r.id}>
               <button onClick={() => go({ to: 'page', page: r.id })} className="flex w-full items-center justify-between gap-3 py-3.5 text-left">
@@ -318,7 +289,7 @@ export function GuideList({ settings, go }: { settings: Settings; go: (g: GuideG
         </ul>
       </Card>
       <Card className="bg-soft! px-4 py-3.5">
-        <p className="text-xs font-bold tracking-wider text-brand uppercase">Tip of the day</p>
+        <p className="text-xs font-bold tracking-wider text-brand">Tip of the day</p>
         <p className="mt-1 text-sm">{GUIDE_TIP}</p>
       </Card>
       <p className="pt-2 pb-2 text-center text-xs text-muted">{GUIDE_FOOTER}</p>
@@ -345,16 +316,15 @@ function ModeCard({ fat }: { fat: boolean }) {
 
 function Page({ eyebrow, title, intro, onBack, children }: { eyebrow?: string; title: string; intro: string; onBack: () => void; children: ReactNode }) {
   return (
-    <div className="space-y-3 px-page pt-5 desk:max-w-2xl">
-      <LinkButton onClick={onBack} aria-label="Back to the guide">
-        ‹ Guide
-      </LinkButton>
-      <div>
-        {eyebrow && <p className="text-eyebrow font-bold tracking-wider text-muted uppercase">{eyebrow}</p>}
-        <h1 className="text-hero font-extrabold tracking-tight">{title}</h1>
-        <p className="mt-1 text-sm text-muted">{intro}</p>
+    <div className="desk:max-w-2xl">
+      <TopBar title={title} onBack={onBack} backLabel="Back to the guide" />
+      <div className="space-y-3 px-page">
+        <div>
+          {eyebrow && <p className="text-sm font-medium">{eyebrow}</p>}
+          <p className="text-base text-muted">{intro}</p>
+        </div>
+        {children}
       </div>
-      {children}
     </div>
   )
 }
@@ -363,10 +333,10 @@ export function StartHerePage({ s, say, go }: { s: FastingSettings; say: Say; go
   return (
     <Page title={START.title} intro={START.intro} onBack={() => go({ to: 'guide' })}>
       <Card className="px-4 py-1">
-        <ol className="divide-y divide-line">
+        <ol >
           {START.steps.map((st, i) => (
             <li key={st.title} className="flex gap-3 py-3">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-card">{i + 1}</span>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-on-brand">{i + 1}</span>
               <span>
                 <span className="block font-bold">{st.title}</span>
                 <span className="block text-sm text-muted">{st.text}</span>
@@ -420,7 +390,7 @@ export function PreparePage({ go }: { go: (g: GuideGo) => void }) {
   return (
     <Page title={PREPARE.title} intro={PREPARE.intro} onBack={() => go({ to: 'guide' })}>
       <Card className="px-4 py-1">
-        <ul aria-label="Prepare checklist" className="divide-y divide-line">
+        <ul aria-label="Prepare checklist" >
           {PREPARE.items.map((it) => {
             const on = ticks.includes(it.id)
             return (
@@ -453,7 +423,7 @@ export function PreparePage({ go }: { go: (g: GuideGo) => void }) {
 
 function Tick({ on }: { on: boolean }) {
   return (
-    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-extrabold ${on ? 'border-accent bg-accent text-card' : 'border-edge bg-card'}`}>
+    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-sm font-extrabold ${on ? 'border-accent bg-accent text-on-brand' : 'border-edge bg-card'}`}>
       {on ? '✓' : ''}
     </span>
   )
@@ -509,7 +479,7 @@ export function BreakSteps({ fast, say, onEnd, onLogged }: { fast?: Fast; say: S
   return (
     <>
       <Card className="px-4 py-1">
-        <ol aria-label="Break-fast steps" className="divide-y divide-line">
+        <ol aria-label="Break-fast steps" >
           {BREAK.steps.map((st, i) => {
             const on = ticked.includes(st.id)
             return (
@@ -523,7 +493,7 @@ export function BreakSteps({ fast, say, onEnd, onLogged }: { fast?: Fast; say: S
                 >
                   <Tick on={on} />
                   <span className="min-w-0">
-                    <span className="block text-[11px] font-bold tracking-wider text-muted uppercase">Step {i + 1}</span>
+                    <span className="block text-xs font-bold tracking-wider text-muted">Step {i + 1}</span>
                     <span className="block font-bold">{st.title}</span>
                     {st.text && <span className="block text-sm text-muted">{st.text}</span>}
                   </span>
@@ -582,7 +552,7 @@ export function FatFastPage({ settings, go }: { settings: Settings; go: (g: Guid
   const creamWords = `${cream.about && cream.count ? 'about ' : ''}${cream.tbsp} of ${CREAM_TBSP_LIMIT} tbsp`
   return (
     <Page title={FAT.title} intro={FAT.intro} onBack={() => go({ to: 'guide' })}>
-      <Card className={`flex items-center justify-between gap-3 px-4 py-3.5 ${fat ? 'bg-brand! text-card' : ''}`}>
+      <Card className={`flex items-center justify-between gap-3 px-4 py-3.5 ${fat ? 'bg-brand! text-on-brand' : ''}`}>
         <span className="min-w-0">
           <span className="block font-bold">{fat ? FAT.on : FAT.off}</span>
           <span className={`block text-sm ${fat ? 'text-soft' : 'text-muted'}`}>{fat ? FAT.onDetail : FAT.offDetail}</span>
@@ -639,7 +609,7 @@ export function EatingPage({ settings, say, go }: { settings: Settings; say: Say
   const [plate, setPlate] = useState(false)
   return (
     <Page title={EATING.title} intro="What to eat on eating days, and how to fill a plate." onBack={() => go({ to: 'guide' })}>
-      <div role="tablist" aria-label="Eating mode" className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1">
+      <div role="tablist" aria-label="Eating mode" className="flex gap-2">
         {[
           [false, 'Normal days'],
           [true, 'Fat fast'],
@@ -649,7 +619,7 @@ export function EatingPage({ settings, say, go }: { settings: Settings; say: Say
             role="tab"
             aria-selected={fat === v}
             onClick={() => void saveSettings({ fatFastMode: v as boolean })}
-            className={`rounded-[9px] py-2.5 text-sm ${fat === v ? 'bg-card font-bold shadow-card' : 'font-medium text-muted'}`}
+            className={pillClass(fat === v)}
           >
             {label}
           </button>
@@ -725,7 +695,7 @@ function PlateSheet({ say, onClose }: { say: Say; onClose: () => void }) {
     )
   return (
     <Sheet title="Build your plate" onClose={onClose}>
-      <p className="mb-2 text-xs font-bold tracking-wider text-muted uppercase">Half: a vegetable</p>
+      <p className="mb-2 text-xs font-bold tracking-wider text-muted">Half: a vegetable</p>
       <div role="group" aria-label="Vegetable" className="flex flex-wrap gap-2">
         {PLATE.vegetables.map((v) => (
           <Chip key={v} active={veg === v} onClick={() => setVeg(v)}>
@@ -733,7 +703,7 @@ function PlateSheet({ say, onClose }: { say: Say; onClose: () => void }) {
           </Chip>
         ))}
       </div>
-      <p className="mt-4 mb-2 text-xs font-bold tracking-wider text-muted uppercase">Half: a protein</p>
+      <p className="mt-4 mb-2 text-xs font-bold tracking-wider text-muted">Half: a protein</p>
       <div role="group" aria-label="Protein" className="flex flex-wrap gap-2">
         {PLATE.proteins.map((v) => (
           <Chip key={v} active={protein === v} onClick={() => setProtein(v)}>
@@ -815,9 +785,9 @@ function BuildRow({ row, onChange }: { row: BuildItem & { term: string; food: Fo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [found])
   return (
-    <li className={`rounded-control border border-line p-3 ${row.skip ? 'opacity-50' : ''}`}>
+    <li className={`rounded-control bg-soft p-3 ${row.skip ? 'opacity-50' : ''}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold tracking-wider text-muted uppercase">{row.step}</span>
+        <span className="text-xs font-bold tracking-wider text-muted">{row.step}</span>
         <LinkButton onClick={() => onChange({ skip: !row.skip })}>{row.skip ? 'Add back' : 'Leave out'}</LinkButton>
       </div>
       {!row.skip && (

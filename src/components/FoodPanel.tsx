@@ -57,9 +57,9 @@ export default function FoodPanel({ food, onLog, onEdit }: { food: Food | undefi
         {sizeLine(food) && <span className="text-muted"> · {sizeLine(food)}</span>}
       </p>
 
-      <div className="grid grid-cols-4 rounded-card border border-line">
+      <div className="grid grid-cols-4 rounded-card bg-soft">
         {boxes.map((b, i) => (
-          <div key={b.label} className={`p-4 ${i < 3 ? 'border-r border-line' : ''}`}>
+          <div key={b.label} className={`p-4 ${i < 3 ? '' : ''}`}>
             <p className="text-xs text-muted">{b.label}</p>
             <p className="mt-0.5 text-2xl font-bold tabular-nums">{b.value}</p>
           </div>
@@ -69,7 +69,7 @@ export default function FoodPanel({ food, onLog, onEdit }: { food: Food | undefi
       <div className="grid grid-cols-2 gap-6 text-sm">
         <div>
           <p className="mb-1.5 font-bold">Per 100 g</p>
-          <ul className="divide-y divide-line">
+          <ul >
             <li className="flex justify-between py-2"><p>Calories</p><span className="tabular-nums">{calories}</span></li>
             <li className="flex justify-between py-2"><p>Protein</p><span className="tabular-nums">{protein} g</span></li>
             <li className="flex justify-between py-2"><p>Carbs</p><span className="tabular-nums">{carbs} g</span></li>
@@ -79,7 +79,7 @@ export default function FoodPanel({ food, onLog, onEdit }: { food: Food | undefi
         {extraRows.length > 0 && (
           <div>
             <p className="mb-1.5 font-bold">More nutrients <span className="font-normal text-muted">for {grams} g</span></p>
-            <ul className="divide-y divide-line">
+            <ul >
               {extraRows.map((r) => (
                 <li key={r.label} className="flex justify-between py-2">
                   <p>{r.label}</p>
@@ -97,7 +97,7 @@ export default function FoodPanel({ food, onLog, onEdit }: { food: Food | undefi
           <p className="mb-1.5 font-bold">Vitamins and minerals <span className="font-normal text-muted">for {grams} g</span></p>
           <ul className="grid grid-cols-2 gap-x-6">
             {micros.map(({ key: k, amount: v, guess }) => (
-              <li key={k} className="flex justify-between border-t border-line py-2">
+              <li key={k} className="flex justify-between py-2">
                 <p>{MICRO[k].label}</p>
                 <span className="tabular-nums">{guess ? '~' : ''}{showMicro(k, v)}</span>
               </li>

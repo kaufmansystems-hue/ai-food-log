@@ -1,4 +1,5 @@
 // A small shared toolkit for tests that drive a real Chrome: start it, run code in the page, click and check.
+import { OPEN_MEALS, makeWays } from './ways.mjs'
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
@@ -26,21 +27,23 @@ export async function openChrome(port, shotsDir) {
   }
   const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
   const ev = async (expr) => {
+    await ways.ready(expr)
     const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
     if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 500))
     return r.result.result.value
   }
   const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${shotsDir}/${n}.png`, Buffer.from(r.result.data, 'base64')) }
   const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).trim()).join(' | ')`)
+  const ways = makeWays(ev)
   const click = async (name, exact = true) => {
     const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const bs=[...document.querySelectorAll('button')].reverse();const b=bs.find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-    // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-    if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+    // Anything not on this screen: go to where it lives now.
+    if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
     if (ok !== true) throw new Error(`button "${name}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + (await buttons()))
     await wait(300)
   }
   const setInput = (sel, val) => ev(`(()=>{const i=${sel};if(!i)return false;const p=i.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,${JSON.stringify(val)});i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`)
-  const byAria = async (a, val) => { if (!(await setInput(`document.querySelector('[aria-label=${JSON.stringify(a).replace(/'/g, "\\'")}]')`, val))) throw new Error('no input ' + a); await wait(150) }
+  const byAria = async (a, val) => { if (!(await setInput(`document.querySelector('${['input', 'textarea'].map((tag) => `${tag}[aria-label=${JSON.stringify(a).replace(/'/g, "\\'")}]`).join()}')`, val))) throw new Error('no input ' + a); await wait(150) }
   const text = () => ev('document.body.innerText')
   /** Put files into a file picker, as if chosen by hand. */
   const chooseFiles = async (selector, paths) => {
@@ -59,6 +62,7 @@ export async function openChrome(port, shotsDir) {
     process.exit(fail ? 1 : 0)
   }
   await send('Page.enable'); await send('Runtime.enable')
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
   return { send, ev, shot, click, setInput, byAria, text, chooseFiles, check, finish, problems }
 }
 

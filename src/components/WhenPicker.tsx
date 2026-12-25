@@ -44,7 +44,7 @@ export default function WhenPicker({ value, onChange }: { value: When; onChange:
               pickedMeal.current = true
               onChange({ ...value, meal: m })
             }}
-            className={`rounded-full py-2 text-sm font-bold capitalize ${value.meal === m ? 'bg-brand text-card' : 'bg-soft text-brand'}`}
+            className={`rounded-full py-2 text-sm font-bold capitalize ${value.meal === m ? 'bg-brand text-on-brand' : 'bg-soft text-brand'}`}
           >
             {m}
           </button>

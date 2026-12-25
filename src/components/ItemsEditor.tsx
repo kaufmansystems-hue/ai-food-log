@@ -75,7 +75,7 @@ export default function ItemsEditor({ lines, onChange, addLabel, noun, flagUnlin
   return (
     <div>
       {lines.length > 0 && (
-        <ul className="divide-y divide-line">
+        <ul >
           {lines.map((line) => (
             <li key={line.key} className="flex items-center gap-2 py-2">
               <button type="button" onClick={() => setEditing({ line, item: lineAsItem(line) })} aria-label={`Edit ${line.name}`} className="min-w-0 flex-1 text-left">
@@ -100,7 +100,7 @@ export default function ItemsEditor({ lines, onChange, addLabel, noun, flagUnlin
                 type="button"
                 onClick={() => remove(line)}
                 aria-label={`Remove ${line.name}`}
-                className="flex size-9 shrink-0 items-center justify-center text-danger"
+                className="flex size-11 shrink-0 items-center justify-center text-danger"
               >
                 <TrashIcon className="size-4" />
               </button>

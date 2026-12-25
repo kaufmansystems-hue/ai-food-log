@@ -14,7 +14,7 @@ import type { Food } from '../services/db.ts'
 import { foodsById } from '../services/myFoods.ts'
 
 /** Search my saved foods, then Open Food Facts and USDA. */
-export default function SearchScreen({ onDescribe, initial }: { onDescribe?: (text: string) => void; initial?: string }) {
+export default function SearchScreen({ onBack, onDescribe, initial }: { onBack: () => void; onDescribe?: (text: string) => void; initial?: string }) {
   const [query, setQuery] = useState(initial ?? '')
   const box = useRef<HTMLInputElement>(null)
   const [action, setAction] = useState<FoodAction>(null)
@@ -37,8 +37,8 @@ export default function SearchScreen({ onDescribe, initial }: { onDescribe?: (te
 
   return (
     <div>
-      <ScreenHeader eyebrow="Fuel Log" title="Search." subtitle="Your foods first, then Open Food Facts and USDA." />
-      <div className="px-page pt-4">
+      <ScreenHeader title="Find a food" onBack={onBack} />
+      <div className="px-page pt-1">
         <div className="relative">
           <input
             ref={box}
@@ -64,7 +64,7 @@ export default function SearchScreen({ onDescribe, initial }: { onDescribe?: (te
         {searching && (list.length > 0 || found.looking) && (
           <Card className="mt-3 px-card">
             <MacroHeading basis="Per 100 g" className="pr-14" />
-            <ul className="divide-y divide-line" aria-label="Matching foods">
+            <ul  aria-label="Matching foods">
               <SearchSections search={shown} pad="px-0" rowIsItem row={(f) => <FoodRow key={foodKey(f)} food={f} onLog={() => void open('log', f)} onEdit={() => void open('edit', f)} />} />
             </ul>
           </Card>

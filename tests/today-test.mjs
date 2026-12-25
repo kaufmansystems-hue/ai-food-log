@@ -1,3 +1,4 @@
+import { OPEN_MEALS, makeWays } from './ways.mjs'
 import { COMPAT } from './compat.mjs'
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -28,16 +29,18 @@ ws.onmessage = (m) => {
 const __WRAP = ";(()=>{const f=window.fetch;window.fetch=async(u,o)=>{if(String(u).endsWith('/ai/parse-food-stream')){const r=await f(String(u).replace('-stream',''),o);if(!r.ok)return r;const b=await r.json();const t=(b.items||[]).map(item=>JSON.stringify({item})).join(String.fromCharCode(10));return new Response(t+(t?String.fromCharCode(10):'')+JSON.stringify({done:true})+String.fromCharCode(10),{status:200,headers:{'Content-Type':'application/x-ndjson'}})}return f(u,o)};const s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('cache:'))return;return s.call(this,k,v)}})();";
 const send = (method, params = {}) => new Promise((r) => { if (method === 'Page.addScriptToEvaluateOnNewDocument') params = { ...params, source: params.source + __WRAP }; const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (expr) => {
+  await ways.ready(expr)
   const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
   if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400))
   return r.result.result.value
 }
 const shot = async (n) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/${n}.png`, Buffer.from(r.result.data, 'base64')) }
 const buttons = () => ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).split(String.fromCharCode(10)).join(' ')).join(' | ')`)
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const bs=[...document.querySelectorAll('button')].reverse();const b=bs.find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;if(b.disabled)return 'disabled';b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (ok !== true) throw new Error(`button "${name}" ${ok === 'disabled' ? 'disabled' : 'missing'} :: ` + await buttons())
   await wait(350)
 }
@@ -50,7 +53,7 @@ const fill = async (label, val) => {
 const value = (label) => ev(`[...document.querySelectorAll('label')].reverse().find(l=>l.innerText.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input')?.value`)
 const box = `document.querySelector('input[placeholder="What did you eat?"]')`
 const type = async (t) => { await setInput(box, t); await wait(120) }
-const submit = async () => { await click('Review food →') }
+const submit = async () => { await click('Check it') }
 const text = () => ev('document.body.innerText')
 const dump = () => ev(`new Promise((res,rej)=>{const q=indexedDB.open('ai-food-log');q.onerror=()=>rej(q.error);q.onsuccess=()=>{const d=q.result;const names=[...d.objectStoreNames];const t=d.transaction(names);const out={version:d.version};let n=names.length;names.forEach(s=>{const g=t.objectStore(s).getAll();g.onsuccess=()=>{out[s]=g.result;if(!--n){d.close();res(out)}}})}})`)
 
@@ -61,6 +64,7 @@ const canon = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.f
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
 
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable')
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 
 // Fake AI + fake speech live only in this test browser. The real worker is never started.
@@ -93,11 +97,12 @@ await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1800)
 // ---- A. First open, no data
 let t = await text()
 check('opens on Today', (await ev(`document.querySelector('[aria-current=page]')?.innerText.trim()`)) === 'Today')
-check('nav has all five: Today, Fasting, Log, Progress, My Foods', /Today[\s\S]*Fasting[\s\S]*Log[\s\S]*Progress[\s\S]*My Foods/.test(await ev(`document.querySelector('nav').innerText`)))
-check('search is an icon at the top of Today', await ev(`!!document.querySelector('header button[aria-label="Search"]')`))
+check('three tabs: Today, Fasting, Progress', (await ev(`[...document.querySelectorAll('nav button')].map(b=>b.innerText.trim()).join()`)) === 'Today,Fasting,Progress')
+check('one big button: Log food', await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Log food');const r=b?.getBoundingClientRect();return !!r&&r.height>=64&&r.bottom<=innerHeight})()`))
+check('Settings is the round button at the top right', await ev(`(()=>{const r=document.querySelector('button[aria-label="Settings"]').getBoundingClientRect();return r.right>innerWidth-24&&r.top<80&&r.width>=44})()`))
 check('shows default target, not design numbers', t.includes('2,200') && !/1,550|2,400|96g|163g|51g/.test(t), t.slice(0, 200))
 check('no sample foods', !/Eggs \+ toast|Coffee with milk|Chicken rice bowl|Banana/.test(t))
-check('heading Your day.', t.includes('Your day.'))
+check('the title is Today', (await ev(`document.querySelector('main h1').innerText`)) === 'Today')
 await shot('01-empty')
 
 // ---- B. Seed realistic saved data (old shapes) and confirm nothing changes just by looking around
@@ -121,7 +126,8 @@ await ev(`new Promise((res,rej)=>{const s=${JSON.stringify(seed)};const q=indexe
 await send('Page.reload'); await wait(1500)
 const before = await dump()
 t = await text()
-check('uses my real targets', t.includes('1,800') && t.includes('120g') && t.includes('200g') && t.includes('60g'), t.slice(0, 200))
+check('uses my real targets', t.includes('1,800') && t.includes('120 g') && t.includes('200 g') && t.includes('60 g'), t.slice(0, 200))
+await click('Ways to log'); t = await text()
 check('usuals are my foods, pinned first', (await ev(`[...document.querySelectorAll('button[aria-label^="Log "]')].map(b=>b.getAttribute('aria-label'))`))[0] === 'Log Pinned never logged')
 check('saved meal visible', t.includes('Breakfast bowl'))
 await shot('02-seeded')
@@ -133,9 +139,9 @@ check('looking around changes no saved data', same(before, await dump()))
 check('database version unchanged', before.version === 20, 'v=' + before.version)
 
 // ---- C. + button
-await click('Today'); await click('Search'); await click('Log food'); await wait(250)
-check('+ opens the Log screen', (await text()).includes('More ways to log'))
-await click('Back'); await click('Today')
+await click('Today'); await click('Search'); await click('Ways to log'); await wait(250)
+check('the typed list and the other ways are in Log food', (await text()).includes('More ways'))
+await click('Today')
 
 // ---- D. Review flow
 await type('2 eggs, toast and oatmeal'); await shot('06-typed'); await submit()
@@ -178,7 +184,7 @@ check('edited numbers saved', toast?.calories === 180 && toast?.estimate === fal
 check('oatmeal linked to my saved food', logged.find((e) => e.name === 'Test oatmeal')?.foodId === 1)
 check('existing food not overwritten', same(d.foods.find((f) => f.id === 1).per100g, before.foods[0].per100g))
 t = await text()
-check('back on Today with new totals', t.includes('Your day.') && t.includes('Butter'))
+check('back on Today with new totals', (await ev(`document.querySelector('main h1').innerText`)) === 'Today' && t.includes('Butter'))
 await shot('10-after-review')
 
 // ---- E. Back keeps text; AI failure falls back to manual form
@@ -234,11 +240,11 @@ await type('')
 
 // ---- J. Day switcher, Copy yesterday
 await click('Previous day'); await wait(250); t = await text()
-check('previous day works', t.includes('Yesterday.') && t.includes('Apple'), t.slice(0, 120))
+check('previous day works', t.includes('Yesterday') && t.includes('Apple'), t.slice(0, 120))
 await shot('13-yesterday')
 await ev(`[...document.querySelectorAll('header button')].find(b=>b.innerText==='Today').click()`); await wait(250)
-await click('Next day'); await wait(200); check('next day works', (await text()).includes('Tomorrow.'))
-await ev(`[...document.querySelectorAll('header button')].find(b=>b.innerText==='Today').click()`); await wait(250); check('Today link returns', (await text()).includes('Your day.'))
+await click('Next day'); await wait(200); check('next day works', (await text()).includes('Tomorrow'))
+await ev(`[...document.querySelectorAll('header button')].find(b=>b.innerText==='Today').click()`); await wait(250); check('Today link returns', (await ev(`document.querySelector('main h1').innerText`)) === 'Today')
 await click('Copy yesterday'); await wait(300); check('copy yesterday works', (await text()).includes('Copied 1 entries'))
 
 // ---- K. Everything else that lived on the old Log screen
@@ -249,18 +255,18 @@ await click('See all →'); await wait(100); await shot('14-see-all')
 check('See all shows every usual', (await ev(`document.querySelectorAll('main button[aria-label^="Log "]').length`)) === 8, await buttons()); await click('Show fewer')
 await click('Breakfast bowl', false); await wait(250); check('saved meal logs', (await text()).includes('Logged Breakfast bowl'))
 await wait(2700); await click('Manage'); await shot('15-manage'); check('manage meals opens', (await text()).includes('Saved meals')); check('saved meals panel covers the bottom bar', await ev(navHidden)); await click('Close')
-await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText==='Save as meal').click()`); await wait(250); await click('Save meal'); await wait(250)
+await click('Save as meal'); await wait(250); await click('Save meal'); await wait(250)
 check('save as meal works', (await dump()).meals.length === 2)
 await ev(`[...document.querySelectorAll('li button')].find(b=>b.innerText.includes('Apple'))?.click()`); await wait(250)
 check('tap entry edits amount', (await text()).includes('grams')); await shot('16-edit-entry'); await click('Close')
 await type('rice'); await wait(700); await shot('17-suggestions')
 await ev(`[...document.querySelectorAll('form li button')].find(b=>b.innerText.includes('Rice')).click()`); await wait(300)
 check('suggestion opens log sheet, with the food\'s own sizes', (await text()).includes('1 cup cooked (186 g)') && (await text()).includes('Rice')); await click('Close')
-await type('Protein bar'); await click('More', false); await shot('18-more')
+await type('Protein bar'); await shot('18-more')
 await click('Quick add', false); check('quick add keeps typed name', (await value('Name')) === 'Protein bar'); await fill('Calories', '200'); await fill('Protein', '20'); await click('Log it'); await wait(300)
 check('quick add logs', (await dump()).entries.some((e) => e.name === 'Protein bar'))
 await click('More', false); await click('Recipe URL or text', false); check('recipe import opens', (await buttons()).includes('Import')); await click('Close')
-await click('More', false); await click('Food search', false); check('food search opens Search', (await text()).includes('Search.'))
+await click('More', false); await click('Food search', false); check('food search opens Search', (await ev(`!!document.querySelector('input[aria-label="Search for a food"]')`)))
 await click('Today'); await wait(250)
 await click('Barcode'); await wait(400); check('barcode scanner opens', (await text()).toLowerCase().includes('barcode') || (await text()).toLowerCase().includes('scan')); await shot('19-scanner')
 await click('Close scanner'); await wait(200)
@@ -269,7 +275,7 @@ check('photo input still there', await ev(`!!document.querySelector('input[type=
 // ---- L. Over target goes red
 await ev(`new Promise(res=>{const q=indexedDB.open('ai-food-log');q.onsuccess=()=>{const d=q.result;const t=d.transaction('entries','readwrite');const n=new Date();const day=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');t.objectStore('entries').put({date:day,meal:'snack',name:'Huge meal',grams:900,calories:3000,protein:200,carbs:300,fat:100,createdAt:Date.now()});t.oncomplete=()=>{d.close();res(1)}}})`)
 await send('Page.reload'); await wait(1200)
-t = await text(); check('over target says over', t.includes('Calories over') && t.includes('Protein over'), t.slice(0, 200))
+t = await text(); check('over target says over', t.includes('calories over') && t.includes('Protein over'), t.slice(0, 200))
 await shot('20-over')
 
 // ---- M. Layout at small phone sizes

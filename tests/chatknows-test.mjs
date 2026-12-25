@@ -47,7 +47,7 @@ await put('food-log-profile-test', 'meals', [
 await send('Page.reload'); await wait(1800)
 
 const say = async (words, ms = 2500) => { await byAria('Message', words); await click('Send'); await wait(ms) }
-const lastDraft = () => ev(`(()=>{const s=[...document.querySelectorAll('section[aria-label="Draft"]')].at(-1);return s?{text:s.innerText,rows:s.querySelectorAll('tbody tr').length-1}:null})()`)
+const lastDraft = () => ev(`(()=>{const s=[...document.querySelectorAll('section[aria-label="Draft"]')].at(-1);return s?{text:s.innerText,rows:s.querySelectorAll('li').length}:null})()`)
 const logAndUndo = async () => { await say('log it', 1200); await say('take that back', 1200) }
 
 // ---- A recipe of ours
@@ -128,14 +128,14 @@ const oneLine = await boxHeight()
 await byAria('Message', 'two hundred grams of roasted red peppers from the jar, a slice of rye bread with butter, and a big glass of orange juice with ice')
 await wait(200)
 const grown = await boxHeight()
-check('the message box starts one line high and grows with long words', oneLine <= 44 && grown > oneLine + 20, `${oneLine} -> ${grown}`)
+check('the message box starts one line high and grows with long words', oneLine <= 46 && grown > oneLine + 20, `${oneLine} -> ${grown}`)
 await byAria('Message', 'x '.repeat(290))
 await wait(200)
 check('but stops growing at about five lines', (await boxHeight()) <= 130, String(await boxHeight()))
 await shot('2d-message-box')
 await byAria('Message', '')
 await wait(200)
-check('and shrinks back to one line when empty', (await boxHeight()) <= 44, String(await boxHeight()))
+check('and shrinks back to one line when empty', (await boxHeight()) <= 46, String(await boxHeight()))
 
 // ---- Private stays on the phone
 // Since Dec 4 2026 the AI is shown the names and serving sizes of the family's foods (asked for, so "two coffees" means

@@ -35,7 +35,7 @@ try {
   await googleSignIn(B, 'alex'); await wait(2500)
   check("Alex's other device gets his coach, weights, check-ins and week plan", (await settingsOf(B)).coach?.on && (await mine(B, 'weights')).length === 2 && (await mine(B, 'coach')).length >= 2, { s: await settingsOf(B), w: await mine(B, 'weights') })
   let t = await B.text()
-  check("and Today there uses his coach's target", t.includes("Today's target") && t.includes('How much can I have?'), t.slice(0, 500))
+  check("and Today there uses his coach's target", t.includes("Today's target"), t.slice(0, 500))
 
   // Riley, on B: none of Alex's.
   await B.click('Settings'); await B.click('Sign out'); await wait(2000)
@@ -43,7 +43,7 @@ try {
   t = await B.text()
   check("Riley's Today has no coach", !t.includes("Today's target") && !t.includes('How much can I have?') && !t.includes('Log weight'))
   check("and none of Alex's weights, coach answers, check-ins or week plan are on her profile", (await mine(B, 'weights')).length === 0 && (await mine(B, 'coach')).length === 0 && !(await settingsOf(B)).coach, { w: await mine(B, 'weights'), c: await mine(B, 'coach'), s: await settingsOf(B) })
-  await B.click('Settings'); await wait(500)
+  await B.page('Weekly coach')
   check('her Settings offers "Set up your coach"', (await B.text()).includes('Set up your coach'))
   await B.shot('50-coach-other-profile')
 

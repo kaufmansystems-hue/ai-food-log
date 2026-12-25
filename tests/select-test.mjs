@@ -18,7 +18,7 @@ await send('Page.reload'); await wait(1300)
 const tick = (name) => ev(`document.querySelector('button[aria-label="Select ${name}"]').click()`)
 const byId = async () => Object.fromEntries((await get('entries')).map((x) => [x.id, x]))
 
-check('Today has Select', (await ev(`[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Select')`)))
+check('Today has Select foods under the three dots', await (async () => { await click('More options'); const ok = await ev(`[...document.querySelectorAll('[role=menuitem]')].some(b=>b.innerText.trim()==='Select foods')`); await ev(`document.querySelector('[data-menu-outside]').click()`); await wait(300); return ok })())
 await click('Select'); await wait(300)
 check('rows become tick boxes', (await ev(`document.querySelectorAll('button[role=checkbox]').length`)) === 4)
 await tick('Oats'); await tick('Yogurt'); await wait(200)

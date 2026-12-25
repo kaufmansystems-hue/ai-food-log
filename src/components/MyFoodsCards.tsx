@@ -20,12 +20,12 @@ function SectionCard({
   return (
     <Card className="p-card">
       <button onClick={onOpen} aria-label={`Open ${title}`} className="flex w-full items-center gap-3 text-left">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-ink">{icon}</span>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-soft text-ink">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-extrabold">{title}</span>
           <span className="block text-xs text-muted">{detail}</span>
         </span>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-ink">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-soft text-ink">
           <ChevronRightIcon className="size-4" />
         </span>
       </button>

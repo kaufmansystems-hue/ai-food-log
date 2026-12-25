@@ -43,7 +43,7 @@ export default function UsualsGrid({ usuals, onLog, onStar, timedFor, shortcuts,
       {shortcuts.length > 0 && (
         <div className="mb-3 space-y-2">
           {shortcuts.map((s) => (
-            <div key={s.key} className="flex items-center rounded-control border border-line bg-card shadow-card">
+            <div key={s.key} className="flex items-center rounded-control bg-card">
               <button onClick={() => onShortcut(s)} aria-label={`Log shortcut ${s.name}`} className="flex min-w-0 flex-1 items-center gap-2 p-3 text-left">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold">{s.name}</span>
@@ -53,7 +53,7 @@ export default function UsualsGrid({ usuals, onLog, onStar, timedFor, shortcuts,
                 </span>
                 <PlusIcon className="size-4 shrink-0 text-brand" />
               </button>
-              <button onClick={() => onHide(s)} aria-label={`Remove suggestion ${s.name}`} className="shrink-0 py-3 pr-3 pl-1 text-lg leading-none text-muted">
+              <button onClick={() => onHide(s)} aria-label={`Remove suggestion ${s.name}`} className="shrink-0 py-3 pr-3 pl-1 text-base leading-none text-muted">
                 ×
               </button>
             </div>
@@ -62,7 +62,7 @@ export default function UsualsGrid({ usuals, onLog, onStar, timedFor, shortcuts,
       )}
       <div className="grid grid-cols-2 gap-3">
         {shown.map(({ food, grams, calories }) => (
-          <div key={food.id} className="relative min-w-0 rounded-control border border-line bg-card shadow-card">
+          <div key={food.id} className="relative min-w-0 rounded-control bg-card">
             <button onClick={() => onLog(food)} aria-label={`Log ${food.name}`} className="w-full p-3 text-left">
               <span className="block truncate pr-7 text-sm font-bold">{food.name}</span>
               <span className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">

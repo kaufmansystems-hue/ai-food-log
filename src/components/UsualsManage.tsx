@@ -41,7 +41,7 @@ export default function UsualsManage({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Manage your usuals" onClose={onClose}>
       {!foods.length && !shortcuts.length && !removed.length && <p className="py-6 text-center text-sm text-muted">Foods you log will show up here.</p>}
-      <ul className="divide-y divide-line">
+      <ul >
         {shortcuts.map((s) => (
           <li key={s.key} className="flex items-center gap-2 py-2">
             <span className="min-w-0 flex-1">
@@ -74,8 +74,8 @@ export default function UsualsManage({ onClose }: { onClose: () => void }) {
       </ul>
       {removed.length > 0 && (
         <>
-          <h3 className="mt-4 text-eyebrow font-bold uppercase tracking-wider text-muted">Removed</h3>
-          <ul className="divide-y divide-line">
+          <h3 className="mt-4 text-eyebrow font-bold text-muted">Removed</h3>
+          <ul >
             {removed.map((r) => (
               <li key={r.key} className="flex items-center justify-between gap-2 py-2">
                 <span className="min-w-0 truncate text-sm text-muted">{r.name}</span>

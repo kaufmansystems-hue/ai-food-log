@@ -21,7 +21,7 @@ const dates = []
 for (let i = 0; i < 6; i++) dates.push(await day(i))
 
 let t = await text()
-check('an empty day has the card, and says nothing is logged', t.includes('Vitamins & minerals') && t.includes('Nothing logged yet today'), t.slice(0, 900))
+check('an empty day has the card, and says nothing is logged', t.includes('Vitamins and minerals') && t.includes('Nothing logged yet today'), t.slice(0, 900))
 
 const oats = { magnesium: 60, potassium: 200, calcium: 1300, iron: 14, zinc: 2, folate: 500, vitaminA: 900, vitaminB12: 3, vitaminC: 100 }
 const rows = []
@@ -101,7 +101,7 @@ check('vitamin D in IU, as many labels have it', (await box('Vitamin D (IU)')) =
 await shot('09-pill-phone')
 await click('Save, I took it today'); await wait(500)
 t = await screen()
-check('it is on my list, taken today', t.includes('Daily Multi') && t.includes('✓ Taken'), t)
+check('it is on my list, taken today', t.includes('Daily Multi') && /\bTaken\b/.test(t), t)
 let pills = await all(MINE, 'pills')
 check('kept as mine, with its own copy for the day', pills.length === 2 && pills.some((p) => p.kind === 'taken' && p.micros.vitaminD === 25 && p.date === dates[0]), pills)
 await shot('10-pills-page')
@@ -111,7 +111,7 @@ check("and counts on Today: the soup's estimate, the pill and the listed foods t
 await ev(`document.querySelector('[aria-label="Vitamin pills"]').scrollIntoView({block:'center'})`); await wait(200)
 await shot('11-today-pills')
 await click('Taken Daily Multi'); await wait(400)
-check('a tap takes it back', (await card()).includes('Take') && !(await card()).includes('✓ Taken') && (await all(MINE, 'pills')).length === 1)
+check('a tap takes it back', (await card()).includes('Take') && !/\bTaken\b/.test(await card()) && (await all(MINE, 'pills')).length === 1)
 await click('+ Add a vitamin pill'); await wait(300)
 await ev(`(()=>{const set=(l,v)=>{const i=[...document.querySelectorAll('label')].find(x=>x.innerText.trim().startsWith(l)).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,v);i.dispatchEvent(new Event('input',{bubbles:true}))};set('Name','Iron');set('Iron (mg)','65')})()`); await wait(300)
 check('more than the usual safe limit gets a gentle word', (await text()).includes('more than the usual safe limit from pills (45 mg)'))
@@ -122,20 +122,20 @@ const kept = (await all(MINE, 'entries')).find((e) => e.id === 't2')
 check('the diary itself is not changed', kept.micros === undefined && kept.calories === 264, kept)
 await send('Emulation.setDeviceMetricsOverride', PHONE)
 await click('Progress'); await wait(700)
-await click('Vitamins & minerals', false); await wait(400)
+await click('Vitamins and minerals', false); await wait(400)
 check('Progress opens it too', (await screen()).includes('Often low'))
 await click('Close vitamins and minerals'); await wait(300)
 // Folding it away is remembered.
-await click('Today'); await wait(400); await click('Vitamins & minerals', false); await wait(200)
+await click('Today'); await wait(400); await click('Vitamins and minerals', false); await wait(200)
 check('it folds away', !(await card()).includes('See all'))
 await send('Page.reload'); await wait(1300)
-check('and stays folded', !(await card()).includes('See all') && (await card()).includes('Vitamins & minerals'))
+check('and stays folded', !(await card()).includes('See all') && (await card()).includes('Vitamins and minerals'))
 // The chat, which is how the app opens.
 await send('Page.navigate', { url: 'http://localhost:4179/?chat' }); await wait(1800)
-await click('More options'); await wait(300); await click('Vitamins and minerals'); await wait(600)
-check('the chat\'s + menu opens it too', (await screen()).includes('Often low'))
+await click('Back'); await click('More options'); await wait(300); await click('Vitamins and pills'); await wait(600)
+check('the three dots on Today open it too', (await screen()).includes('Often low'))
 await shot('07-chat-phone')
-await click('Close vitamins and minerals'); await wait(300)
+await click('Close vitamins and minerals'); await wait(300); await click('Log food')
 const tell = async (words) => { await ev(`(()=>{const i=document.querySelector('textarea[aria-label], input[aria-label="Message"]');const p=i.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,${JSON.stringify(words)});i.dispatchEvent(new Event('input',{bubbles:true}));i.closest('form')?.requestSubmit()})()`); await wait(900) }
 await tell('I took my iron pill')
 check('the chat marks one pill by name', (await text()).includes('Marked as taken today: Iron.'), (await text()).slice(-500))

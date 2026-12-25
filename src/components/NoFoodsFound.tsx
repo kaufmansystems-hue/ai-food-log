@@ -29,7 +29,7 @@ export default function NoFoodsFound({ text, onBarcode, onLabel, onCreate, onDes
     setBusy(false)
   }
   return (
-    <div role="status" aria-label="No foods found" className={compact ? 'p-1' : 'mt-3 rounded-card border border-line bg-card p-2 shadow-card'}>
+    <div role="status" aria-label="No foods found" className={compact ? 'p-1' : 'mt-3 rounded-card bg-card p-2'}>
       <p className={`px-3 font-bold text-ink ${compact ? 'pt-2 pb-1 text-sm' : 'pt-2 pb-2'}`}>No foods found for '{text.trim()}'</p>
       {busy ? (
         <LoadingWords label="Estimating" variant="inline" className="px-3 py-2" />

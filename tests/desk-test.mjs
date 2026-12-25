@@ -1,3 +1,4 @@
+import { OPEN_MEALS, makeWays } from './ways.mjs'
 import { COMPAT } from './compat.mjs'
 // Desktop layout: phone screens must match the old build exactly, and the wide layout must work.
 import { spawn } from 'node:child_process'
@@ -23,14 +24,17 @@ ws.onmessage = (m) => {
   if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') problems.push('error ' + d.params.args.map((a) => a.value ?? a.description).join(' '))
 }
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
-const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (!r.result) throw new Error("CDP " + JSON.stringify(r).slice(0, 300)); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
+const ev = async (expr) => {
+  await ways.ready(expr)
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (!r.result) throw new Error("CDP " + JSON.stringify(r).slice(0, 300)); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
 const png = async () => (await send('Page.captureScreenshot', { format: 'png' })).result.data
 const shot = async (n) => writeFileSync(`${OUT}/${n}.png`, Buffer.from(await png(), 'base64'))
 const size = async (width, height = 900, mobile = false) => { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }); await wait(350) }
+const ways = makeWays(ev)
 const click = async (name, exact = true) => {
   const ok = await ev(`(()=>{const q=${JSON.stringify(name)},ex=${exact};const t=b=>(b.getAttribute('aria-label')||b.innerText).trim();const b=[...document.querySelectorAll('button')].reverse().find(b=>ex?t(b)===q:t(b).includes(q));if(!b)return false;b.click();return true})()`)
-  // Settings is the gear on Today now, so go to Today first when it isn't on screen.
-  if (ok === false && name === 'Settings') { await click('Today'); return click('Settings') }
+  // Anything not on this screen: go to where it lives now.
+  if (ok === false && (await ways.walk(name, exact))) return void (await wait(300))
   if (!ok) throw new Error('no button ' + name + ' :: ' + (await ev(`[...document.querySelectorAll('button')].map(b=>(b.getAttribute('aria-label')||b.innerText).trim()).join(' | ')`)))
   await wait(350)
 }
@@ -53,6 +57,7 @@ let pass = 0, fail = 0
 const check = (name, ok, extra = '') => { ok ? pass++ : fail++; if (!ok) console.log(`FAIL  ${name}  -> ${JSON.stringify(extra).slice(0, 240)}`) }
 
 await send('Page.enable'); await send('Runtime.enable')
+await send('Page.addScriptToEvaluateOnNewDocument', { source: OPEN_MEALS })
 const FIXED = new Date(); FIXED.setHours(12, 30, 0, 0)
 const T = FIXED.getTime()
 const today = `${FIXED.getFullYear()}-${String(FIXED.getMonth() + 1).padStart(2, '0')}-${String(FIXED.getDate()).padStart(2, '0')}`
@@ -96,8 +101,8 @@ const walk = async (base, width, height) => {
   await click('Meals'); await take('foods-meals')
   await click('Repeats'); await take('foods-repeats')
   await click('Settings'); await take('settings')
-  await click('Log food'); await take('log')
-  await setBox('textarea', 'toast and egg'); await wait(200); await click('Review with AI', false); await wait(900); await take('review')
+  await click('Ways to log'); await take('log')
+  await setBox('textarea', 'toast and egg'); await wait(200); await click('Check it', false); await wait(900); await take('review')
   await click('Toast', false); await take('review-item'); await click('Close')
   await click('Back'); await wait(300); await click('Back'); await wait(300)
   await click('Today'); await click('More', false); await wait(500); await take('more'); await click('Close')
@@ -118,15 +123,17 @@ for (const [w, h] of []) {
 }
 
 // ---- 2. Computer sizes
+/** The three tabs along the bottom, as on a phone. */
+const bottomBar = () => ev(`(()=>{const b=document.querySelector('button[aria-label="Progress"]');return !!b&&b.getBoundingClientRect().top>innerHeight/2})()`)
 const nowide = async (where) => { const o = await ev(`({d:document.documentElement.scrollWidth,w:innerWidth,m:(()=>{const m=document.querySelector('main');return m.scrollWidth-m.clientWidth})()})`); check(`no sideways scrolling: ${where}`, o.d <= o.w && o.m <= 0, o) }
 for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
   await size(w, h); await seed(NEW)
   const nav = await rect(`document.querySelector('nav[aria-label="Main screens"]')`)
   check(`${w}: sidebar on the left`, nav && nav.l < 40 && nav.r < 280, nav)
-  check(`${w}: no bottom bar`, !(await ev(`!!document.querySelector('button[aria-label="Log food"]')`)))
+  check(`${w}: no bottom bar`, !(await bottomBar()))
   const t = await text()
-  check(`${w}: sidebar items`, ['Fuel Log', 'Today', 'Progress', 'Search', 'Log', 'My Foods', 'Settings'].every((x) => t.includes(x)), t.slice(0, 120))
-  const quick = await rect(byText('h2', 'Quick log')), list = await rect(byText('h2', "Today's food")), cal = await rect(byText('p', 'Calories remaining'))
+  check(`${w}: sidebar items`, ['Fuel Log', 'Log food', 'Today', 'Fasting', 'Progress', 'My foods', 'Find a food', 'Settings'].every((x) => t.includes(x)), t.slice(0, 120))
+  const quick = await rect(byText('h2', 'Your usuals')), list = await rect(byText('h2', 'Eaten today')), cal = await rect(byText('p', 'Calories left'))
   check(`${w}: Today has number boxes across the top`, cal && list && quick && cal.b < list.t && cal.b < quick.t && cal.w < w / 3, { cal, list, quick })
   check(`${w}: Today has two columns, the food on the left`, quick && list && list.r < quick.l, { quick, list })
   check(`${w}: number boxes clear of the side menu`, cal.l > nav.r, { cal, nav })
@@ -134,9 +141,8 @@ for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
   check(`${w}: white top bar with the page title`, bar && bar.t < 5 && bar.h < 90 && (await ev(`getComputedStyle(document.querySelector('main header')).backgroundColor`)) === 'rgb(255, 255, 255)', bar)
   await nowide(`${w} today`); await shot(`${w}-today`)
   await ev(`document.querySelector('main').scrollTop=500`); await wait(200)
-  const stuck = await rect(byText('h2', 'Quick log')), barNow = await rect(`document.querySelector('main header')`)
+  const barNow = await rect(`document.querySelector('main header')`)
   if ((await ev(`document.querySelector('main').scrollHeight>document.querySelector('main').clientHeight+200`))) {
-    check(`${w}: the right column stays in view while the list scrolls`, stuck.t > 0 && stuck.t < h, { stuck })
     check(`${w}: the top bar stays put`, barNow.t < 5, barNow)
   }
   await ev(`document.querySelector('main').scrollTop=0`)
@@ -170,11 +176,15 @@ for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
   await shot(`${w}-foods-open`)
   }
   await click('Settings'); await nowide(`${w} settings`); await shot(`${w}-settings`)
-  await click('Log')
-  const log = await rect(`document.querySelector('textarea')`), nav2 = await rect(`document.querySelector('nav[aria-label="Main screens"]')`)
-  check(`${w}: Log sits beside the sidebar`, log.l > nav2.r && nav2.w > 100, { log, nav2 })
+  await click('Today'); await click('Log food')
+  const chat = await rect(`document.querySelector('textarea[aria-label="Message"]')`), side = await rect(`document.querySelector('nav[aria-label="Main screens"]')`)
+  check(`${w}: Log food sits beside the sidebar`, chat && chat.l > side.r, { chat, side })
+  await shot(`${w}-log-food`)
+  await click('Ways to log')
+  const log = await rect(`document.querySelector('input[aria-label="What did you eat?"]')`), nav2 = await rect(`document.querySelector('nav[aria-label="Main screens"]')`)
+  check(`${w}: the other ways to log sit beside the sidebar`, log.l > nav2.r && nav2.w > 100, { log, nav2 })
   await shot(`${w}-log`)
-  await setBox('textarea', 'toast and egg'); await wait(200); await click('Review with AI', false); await wait(900)
+  await setBox('input[aria-label="What did you eat?"]', 'toast and egg'); await wait(200); await click('Check it', false); await wait(900)
   const rev = await rect(byText('h1', 'Does this look right?')), box = await rect(`[...document.querySelectorAll('.fixed')].find(e=>e.innerText.includes('Does this look right?'))`)
   check(`${w}: Review is a centered window`, Math.abs((box.l + box.r) / 2 - w / 2) < 2 && box.w < 600 && box.t >= 0 && box.b <= h, box)
   await shot(`${w}-review`)
@@ -246,15 +256,16 @@ await enter(); await wait(500)
 check('Enter in a food window logs it', (await entries()).length === n2 + 1, (await entries()).length)
 await click('Today')
 
-await click('Log'); await ev(`document.querySelector('textarea').focus()`); await setBox('textarea', 'two eggs'); await wait(100)
+await click('Log food'); await ev(`document.querySelector('textarea').focus()`); await setBox('textarea', 'two eggs'); await wait(100)
+const mine = () => ev(`[...document.querySelectorAll('[role=log] p')].filter(p=>p.innerText.trim()==='two eggs').length`)
 await enter(8); await wait(200)
-check('Shift+Enter does not send the Log box', !(await text()).includes('Does this look right?'))
+check('Shift+Enter does not send the message', (await mine()) === 0)
 await enter(); await wait(800)
-check('Enter sends the Log box to Review', (await text()).includes('Does this look right?'))
-await escape(); await wait(200); await escape()
-check('Escape leaves the Log screen', !(await ev(`!!document.querySelector('textarea')`)))
-await click('Today'); await click('More', false); await escape()
-check('Escape closes a pop-up', !(await text()).includes('Food search'))
+check('Enter sends the message', (await mine()) === 1)
+await escape()
+check('Escape leaves Log food', !(await ev(`!!document.querySelector('textarea')`)))
+await click('Today'); await click('More options'); await escape()
+check('Escape closes the menu', !(await ev(`!!document.querySelector('[role=menu]')`)))
 await click('Barcode', false); await wait(400); await escape()
 check('Escape closes the scanner', !(await text()).includes('Scan a barcode'))
 await ev(`document.activeElement.blur()`); await click('Barcode', false); await wait(300); await slash()
@@ -265,8 +276,10 @@ await click('Today'); await click('Search'); await setBox('input[aria-label="Sea
 await size(800, 800); await wait(300)
 const low = await rect(`document.querySelector('.fixed.inset-0 > div')`)
 check('narrowing the window turns a window back into a bottom panel', low && Math.abs(low.b - 800) < 2, low)
-check('narrowing brings the bottom bar back', await ev(`!!document.querySelector('button[aria-label="Log food"]')`))
-check('narrowing removes the sidebar', !(await ev(`!!document.querySelector('nav[aria-label="Main screens"]')`)))
+await click('Close'); await click('Today')
+check('narrowing brings the bottom bar back', await bottomBar())
+check('narrowing removes the sidebar', !(await ev(`!!document.querySelector('aside')`)))
+await click('Search'); await setBox('input[aria-label="Search for a food"]', 'oat'); await wait(900); await click('Oatmeal', false)
 await key('Escape'); check('phone-size window ignores Escape', (await ev(`!!document.querySelector('.fixed.inset-0 > div')`)))
 await size(1280, 800); await wait(300)
 const hi = await rect(`document.querySelector('.fixed.inset-0 > div')`)
@@ -275,7 +288,7 @@ await click('Close')
 
 // ---- 5. The app stays on the phone layout at any width
 await size(1280, 800); await ev(`sessionStorage.setItem('pretend-app','1')`); await send('Page.reload'); await wait(1500)
-check('in the app, a wide screen keeps the phone layout', (await ev(`!document.documentElement.classList.contains('desk')&&!document.querySelector('nav[aria-label="Main screens"]')&&!!document.querySelector('button[aria-label="Log food"]')`)))
+check('in the app, a wide screen keeps the phone layout', (await ev(`!document.documentElement.classList.contains('desk')&&!document.querySelector('aside')`)) && (await bottomBar()))
 await ev(`sessionStorage.removeItem('pretend-app')`)
 problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('not implemented on android')))
 

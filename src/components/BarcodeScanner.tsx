@@ -98,7 +98,7 @@ function tick(): void {
 export const SCAN_TIMING = { glide: 260, hold: 500 }
 
 /** The frame's colour once it has a barcode. */
-const FOUND_BLUE = '#2F6FED'
+const FOUND_BLUE = 'var(--g-main)'
 
 /**
  * While ML Kit scans, its camera picture is behind the whole app. This covers every part of the screen in the app's
@@ -128,8 +128,8 @@ function SeeThroughBox({ boxRef }: { boxRef: RefObject<HTMLDivElement | null> })
       className="scanner-root pointer-events-none fixed z-40"
       style={
         place
-          ? { left: place.left, top: place.top, width: place.width, height: place.height, borderRadius: place.radius, boxShadow: '0 0 0 300vmax #F7F6F2' }
-          : { inset: 0, background: '#F7F6F2' }
+          ? { left: place.left, top: place.top, width: place.width, height: place.height, borderRadius: place.radius, boxShadow: '0 0 0 300vmax var(--g-bg)' }
+          : { inset: 0, background: 'var(--g-bg)' }
       }
     />,
     document.body,
@@ -244,11 +244,11 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
       >
         <div className="relative z-10 flex items-center justify-between gap-3">
           <h1 className="text-hero font-extrabold tracking-tight">Scan a barcode</h1>
-          <button onClick={onClose} aria-label="Close scanner" className="flex size-10 shrink-0 items-center justify-center rounded-control border border-edge bg-card text-xl leading-none text-ink">
+          <button onClick={onClose} aria-label="Close scanner" className="flex size-11 shrink-0 items-center justify-center rounded-control bg-soft text-xl leading-none text-ink">
             ×
           </button>
         </div>
-        <div ref={boxRef} data-reader={reader ?? undefined} className={`relative mt-4 min-h-56 flex-1 overflow-hidden rounded-card border border-line ${reader === 'mlkit' ? 'bg-transparent' : 'bg-page'}`}>
+        <div ref={boxRef} data-reader={reader ?? undefined} className={`relative mt-4 min-h-56 flex-1 overflow-hidden rounded-card ${reader === 'mlkit' ? 'bg-transparent' : 'bg-page'}`}>
           <video
             ref={videoRef}
             poster={NO_POSTER}
@@ -301,7 +301,7 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
 /** Four soft corner brackets: resting in the middle, gliding onto a barcode and turning blue, then tight and solid blue once it's read. */
 function Brackets({ rect, phase }: { rect: Rect; phase: Phase }) {
   const read = phase === 'read'
-  const tone = phase === 'resting' ? 'border-card/90' : 'border-[#2F6FED]'
+  const tone = phase === 'resting' ? 'border-white/90' : 'border-(--g-main)'
   const weight = read ? 'border-[4px]' : 'border-[3px]'
   const corner = `absolute size-7 ${tone} ${weight}`
   const inset = read ? 6 : 0
@@ -317,7 +317,7 @@ function Brackets({ rect, phase }: { rect: Rect; phase: Phase }) {
       <span className={`${corner} bottom-0 left-0 rounded-bl-xl border-t-0 border-r-0`} />
       <span className={`${corner} right-0 bottom-0 rounded-br-xl border-t-0 border-l-0`} />
       {read && (
-        <span style={{ background: FOUND_BLUE }} className="absolute top-1/2 left-1/2 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-lg font-bold text-card shadow-fab">✓</span>
+        <span style={{ background: FOUND_BLUE }} className="absolute top-1/2 left-1/2 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-lg font-bold text-on-brand shadow-fab">✓</span>
       )}
     </div>
   )
