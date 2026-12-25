@@ -164,7 +164,7 @@ const seeded = start.entries
 await audit('today with data')
 const bars = await ev(`[...document.querySelectorAll('section[aria-label="Calories and macros"] .rounded-full > div')].map(b=>{const r=b.getBoundingClientRect();return {w:r.width,h:r.height,c:getComputedStyle(b).backgroundColor,t:getComputedStyle(b.parentElement).backgroundColor}}).filter(b=>b.w>0||b.h>0)`)
 check('the calorie bar and three macro bars are visible', bars.length === 4 && bars.every((b) => b.w > 0 && b.h > 0 && b.c !== 'rgba(0, 0, 0, 0)' && b.c !== b.t), JSON.stringify(bars))
-await click('Log food'); await click('More ways'); await audit('more ways menu'); await click('Quick add'); await audit('quick add sheet'); await click('Close')
+await click('Log food'); await audit('log food'); await click('Chat', false); await click('More ways'); await audit('more ways menu'); await click('Quick add'); await audit('quick add sheet'); await click('Close')
 await click('Recipe URL or text'); await audit('recipe import sheet'); await click('Close')
 await click('Log Oatmeal'); await audit('toast with undo')
 check('the short note stands out from the page', (await ev(`getComputedStyle(document.querySelector('[role=status]')).backgroundColor`)) === 'rgb(31, 31, 31)')

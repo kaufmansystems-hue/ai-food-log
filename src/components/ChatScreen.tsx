@@ -278,11 +278,11 @@ interface Props {
   onSearch: () => void
   onRecipe: () => void
   onQuickAdd: () => void
-  /** The page with every other way to log. */
+  /** Log food, with the box for a list to check. */
   onWays: () => void
 }
 
-/** Log food by talking: type it, say it, or point the camera at it. It opens on top of Today. */
+/** Log food by talking: type it, say it, or point the camera at it. It opens from Log food. */
 export default function ChatScreen({ onClose, focusOnOpen = false, onUsuals, onSearch, onRecipe, onQuickAdd, onWays }: Props) {
   const today = todayStr()
   const messages = useLiveQuery(() => db.chat.where('date').equals(today).sortBy('at'), [today])
@@ -383,7 +383,7 @@ export default function ChatScreen({ onClose, focusOnOpen = false, onUsuals, onS
   return (
     <Offers.Provider value={{ takePhoto: () => cameraInput.current?.click(), scanLabel: (barcode) => scanner.openLabel(barcode) }}>
     <div className="on-page fixed inset-0 z-40 mx-auto flex flex-col bg-page text-ink md:max-w-app desk:left-rail desk:mx-0 desk:max-w-none!" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <ScreenHeader title="Log food" onBack={onClose} right={<MenuButton label="More ways" onClick={() => setMoreOpen(true)} />} />
+      <ScreenHeader title="Chat" onBack={onClose} right={<MenuButton label="More ways" onClick={() => setMoreOpen(true)} />} />
       {/* For someone with a health coach: who set the macros, the day's plan and Log weight. */}
       <div className="px-page pb-1 empty:hidden">
         <CoachedRow line />

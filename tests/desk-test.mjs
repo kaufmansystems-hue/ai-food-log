@@ -104,7 +104,7 @@ const walk = async (base, width, height) => {
   await click('Ways to log'); await take('log')
   await setBox('textarea', 'toast and egg'); await wait(200); await click('Check it', false); await wait(900); await take('review')
   await click('Toast', false); await take('review-item'); await click('Close')
-  await click('Back'); await wait(300); await click('Back'); await wait(300)
+  await click('Back'); await wait(300)
   await click('Today'); await click('More', false); await wait(500); await take('more'); await click('Close')
   return out
 }
@@ -123,7 +123,7 @@ for (const [w, h] of []) {
 }
 
 // ---- 2. Computer sizes
-/** The three tabs along the bottom, as on a phone. */
+/** The tabs along the bottom, as on a phone. */
 const bottomBar = () => ev(`(()=>{const b=document.querySelector('button[aria-label="Progress"]');return !!b&&b.getBoundingClientRect().top>innerHeight/2})()`)
 const nowide = async (where) => { const o = await ev(`({d:document.documentElement.scrollWidth,w:innerWidth,m:(()=>{const m=document.querySelector('main');return m.scrollWidth-m.clientWidth})()})`); check(`no sideways scrolling: ${where}`, o.d <= o.w && o.m <= 0, o) }
 for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
@@ -177,8 +177,9 @@ for (const [w, h] of [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
   }
   await click('Settings'); await nowide(`${w} settings`); await shot(`${w}-settings`)
   await click('Today'); await click('Log food')
+  await click('Chat', false)
   const chat = await rect(`document.querySelector('textarea[aria-label="Message"]')`), side = await rect(`document.querySelector('nav[aria-label="Main screens"]')`)
-  check(`${w}: Log food sits beside the sidebar`, chat && chat.l > side.r, { chat, side })
+  check(`${w}: the chat sits beside the sidebar`, chat && chat.l > side.r, { chat, side })
   await shot(`${w}-log-food`)
   await click('Ways to log')
   const log = await rect(`document.querySelector('input[aria-label="What did you eat?"]')`), nav2 = await rect(`document.querySelector('nav[aria-label="Main screens"]')`)
@@ -256,14 +257,14 @@ await enter(); await wait(500)
 check('Enter in a food window logs it', (await entries()).length === n2 + 1, (await entries()).length)
 await click('Today')
 
-await click('Log food'); await ev(`document.querySelector('textarea').focus()`); await setBox('textarea', 'two eggs'); await wait(100)
+await click('Log food'); await click('Chat', false); await ev(`document.querySelector('textarea').focus()`); await setBox('textarea', 'two eggs'); await wait(100)
 const mine = () => ev(`[...document.querySelectorAll('[role=log] p')].filter(p=>p.innerText.trim()==='two eggs').length`)
 await enter(8); await wait(200)
 check('Shift+Enter does not send the message', (await mine()) === 0)
 await enter(); await wait(800)
 check('Enter sends the message', (await mine()) === 1)
 await escape()
-check('Escape leaves Log food', !(await ev(`!!document.querySelector('textarea')`)))
+check('Escape leaves the chat', !(await ev(`!!document.querySelector('textarea')`)))
 await click('Today'); await click('More options'); await escape()
 check('Escape closes the menu', !(await ev(`!!document.querySelector('[role=menu]')`)))
 await click('Barcode', false); await wait(400); await escape()

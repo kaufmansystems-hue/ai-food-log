@@ -2,7 +2,7 @@
  * Opening one of the app's screens from anywhere, without passing callbacks down. The app listens and shows it on top,
  * and Back returns to where it was opened from.
  */
-export type Screen = 'today' | 'progress' | 'search' | 'log' | 'foods' | 'settings' | 'fasting' | 'coach'
+export type Screen = 'today' | 'progress' | 'search' | 'log' | 'chat' | 'foods' | 'settings' | 'fasting' | 'coach'
 
 const listeners = new Set<(screen: Screen) => void>()
 

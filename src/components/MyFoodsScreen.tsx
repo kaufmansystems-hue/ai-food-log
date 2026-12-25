@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import AccountButton from './AccountButton.tsx'
 import FoodActionSheet, { type FoodAction } from './FoodActionSheet.tsx'
 import FoodPicker from './FoodPicker.tsx'
 import FoodPanel from './FoodPanel.tsx'
@@ -50,7 +51,7 @@ function Group({ title, empty, heading, children }: { title: string; empty?: boo
   )
 }
 
-export default function MyFoodsScreen({ onBack }: { onBack: () => void }) {
+export default function MyFoodsScreen() {
   const [pill, setPill] = useState<Pill>('all')
   const [query, setQuery] = useState('')
   const [action, setAction] = useState<FoodAction>(null)
@@ -107,7 +108,7 @@ export default function MyFoodsScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div>
-      <ScreenHeader title="My foods" onBack={onBack} />
+      <ScreenHeader title="My foods" right={<AccountButton />} />
       <div className={`px-page pt-1 ${desktop ? 'grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-6' : ''}`}>
       <div className="space-y-4">
         <input

@@ -76,7 +76,7 @@ const barText = () => ev(`(()=>{const s=document.querySelector('section[aria-lab
 
 // ---- Opening
 let t = await text()
-check('set to open on Log food, it opens there', (await ev(`[...document.querySelectorAll('h1')].at(-1).innerText`)) === 'Log food', t.slice(0, 200))
+check('set to open on the chat, it opens there', (await ev(`[...document.querySelectorAll('h1')].at(-1).innerText`)) === 'Chat', t.slice(0, 200))
 check('the first message says hello and what is left', /Good (morning|afternoon|evening)\. You have 2,000 calories left and 150 g protein left today/.test(t), t.slice(0, 400))
 check('Today shows the same calories and protein left', /Calories: 2,000 left of 2,000/.test(await barText()) && /Protein: 150 g left/.test(await barText()), await barText())
 check('suggestions are there', /What's left today\?/.test(t) && /Show today/.test(t) && /Log my usual/.test(t))
@@ -218,18 +218,22 @@ check('phone: nothing runs off the side', await ev('document.documentElement.scr
 
 // ---- Which screen the app opens on, saved with the profile
 await click('Back'); await wait(500)
-check('Back leaves Log food for Today', (await ev(`[...document.querySelectorAll('h1')].at(-1).innerText`)) === 'Today' && !(await ev(`!!document.querySelector('[role=log]')`)))
+check('Back leaves the chat for Today', (await ev(`[...document.querySelectorAll('h1')].at(-1).innerText`)) === 'Today' && !(await ev(`!!document.querySelector('[role=log]')`)))
 await click('Settings'); await click('Open the app on', false); await wait(300); await click('Today', false); await wait(500)
 check('the choice is saved with the profile (so it syncs)', (await all('food-log-profile-test', 'settings'))[0]?.uiMode === 'classic' && JSON.stringify(await all('food-log-profile-test', 'outbox')).includes('uiMode'))
 await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1800)
 check('set to Today, the app opens on Today', !(await ev(`!!document.querySelector('[role=log]')`)) && (await ev(`document.querySelector('h1').innerText`)) === 'Today')
 await shot('6-today')
 await click('Log food'); await wait(700)
-check('Log food opens the same conversation', (await ev(`!!document.querySelector('[role=log]')`)) && /Logged to/.test(await text()))
+check('Log opens the ways to log, not the chat', !(await ev(`!!document.querySelector('[role=log]')`)) && (await ev(`[...document.querySelectorAll('h1')].at(-1).innerText`)) === 'Log food')
+await click('Chat', false); await wait(700)
+check('Chat, in Log food, opens the same conversation', (await ev(`!!document.querySelector('[role=log]')`)) && /Logged to/.test(await text()))
 check('it opens ready to type: the cursor is in its message box', (await ev(`document.activeElement?.getAttribute('aria-label')`)) === 'Message', await ev(`document.activeElement?.outerHTML?.slice(0,120)`))
 await ev(`document.activeElement.blur()`)
-await click('Back'); await click('Settings'); await click('Open the app on', false); await wait(300); await click('Log food', false); await wait(500)
-check('it can be set to open on Log food', (await all('food-log-profile-test', 'settings'))[0]?.uiMode === 'chat')
+await click('Back'); await wait(300)
+check('Back from the chat returns to the ways to log', (await ev(`[...document.querySelectorAll('h1')].at(-1).innerText`)) === 'Log food')
+await click('Today'); await click('Settings'); await click('Open the app on', false); await wait(300); await click('Chat', false); await wait(500)
+check('it can be set to open on the chat', (await all('food-log-profile-test', 'settings'))[0]?.uiMode === 'chat')
 await send('Page.reload'); await wait(1800)
 check('and that is remembered', await ev(`!!document.querySelector('[role=log]')`))
 

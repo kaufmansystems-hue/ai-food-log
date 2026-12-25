@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import LoadingWords from './components/LoadingWords.tsx'
 import Sidebar from './components/Sidebar.tsx'
 import TabBar, { isMainTab, type Tab } from './components/TabBar.tsx'
@@ -24,11 +24,11 @@ import { isDesktop, useDesktop } from './services/desktop.ts'
 import { anyWindowOpen, closeTopWindow, listenForBackButton, matchBrowserBack } from './services/native.ts'
 import { useGate } from './services/session.ts'
 
-/** Test copies can open on Log food by adding ?chat to the address. */
+/** Test copies can open on the chat by adding ?chat to the address. */
 const TEST_CHAT = import.meta.env.MODE === 'test' && /[?&]chat\b/.test(location.search)
 
-/** The app opens on Today, unless this person chose to open it on Log food. */
-const firstScreens = (settings: Settings): Tab[] => (settings.uiMode === 'chat' || (TEST_CHAT && !settings.uiMode) ? ['today', 'log'] : ['today'])
+/** The app opens on Today, unless this person chose to open it on the chat. */
+const firstScreens = (settings: Settings): Tab[] => (settings.uiMode === 'chat' || (TEST_CHAT && !settings.uiMode) ? ['today', 'chat'] : ['today'])
 
 /** Signing in comes first. Each person gets a fresh copy of the screens, so nothing of anyone else's can stay on them. */
 export default function App() {
@@ -67,7 +67,7 @@ function Screens({ settings }: { settings: Settings }) {
   const tab = open.at(-1)!
   const go = (to: Tab) => setOpen((now) => (isMainTab(to) ? [to] : [...now.filter((t) => t !== to), to]))
   const back = () => setOpen((now) => (now.length > 1 ? now.slice(0, -1) : ['today']))
-  /** Log food was opened with a tap, so the keyboard may come up at once. */
+  /** The chat was opened with a tap, so the keyboard may come up at once. */
   const [tapped, setTapped] = useState(false)
   /** Words from Find a food to hand to the AI on Today. */
   const [describe, setDescribe] = useState<string | null>(null)
@@ -97,9 +97,10 @@ function Screens({ settings }: { settings: Settings }) {
   const coachNow = useRef(coachView)
   coachNow.current = coachView
 
-  const openLog = () => {
+  const openLog = () => go('log')
+  const openChat = () => {
     setTapped(true)
-    go('log')
+    go('chat')
   }
   const openFasting = (view: FastingView = 'main') => {
     setFastingView(view)
@@ -107,7 +108,7 @@ function Screens({ settings }: { settings: Settings }) {
   }
   const openTab = (to: Tab) => {
     if (to === 'fasting') openFasting()
-    else if (to === 'log') openLog()
+    else if (to === 'chat') openChat()
     else {
       if (to === 'search') setSearchFor(null)
       if (to === 'settings') setSettingsPage(null)
@@ -154,7 +155,7 @@ function Screens({ settings }: { settings: Settings }) {
       if (!isDesktop()) return
       const now = openNow.current.at(-1)!
       if (e.key === 'Escape') {
-        if (!closeTopWindow() && now === 'log') back()
+        if (!closeTopWindow() && (now === 'log' || now === 'chat')) back()
         return
       }
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || anyWindowOpen()) return
@@ -168,24 +169,29 @@ function Screens({ settings }: { settings: Settings }) {
   }, [])
 
   const onTop = !isMainTab(tab)
+  /** Fasting and Progress keep one big button above the tabs, so the page and its short notes leave room for it. */
+  const bigButton = tab === 'fasting' || tab === 'progress'
+  const overTabs = tab === 'today' || tab === 'foods' || tab === 'log'
 
   return (
     <DotsContext.Provider value={dots}>
-      <div className="mx-auto flex h-full flex-col md:max-w-app desk:max-w-none! desk:flex-row">
+      <div className="mx-auto flex h-full flex-col md:max-w-app desk:max-w-none! desk:flex-row" style={overTabs ? ({ '--toast-up': 'calc(var(--spacing-nav) + 1rem)' } as CSSProperties) : undefined}>
         {desktop && <Sidebar active={tab} onChange={openTab} onLog={openLog} />}
         <main
           ref={main}
           className={`flex-1 overflow-y-auto desk:min-w-0 desk:pb-16! ${tab === 'settings' ? 'on-settings bg-page' : ''}`}
-          style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: onTop ? 'calc(2rem + env(safe-area-inset-bottom))' : 'calc(var(--spacing-nav) + 7rem + env(safe-area-inset-bottom))' }}
+          style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: onTop ? 'calc(2rem + env(safe-area-inset-bottom))' : `calc(var(--spacing-nav) + ${bigButton ? 7 : 2}rem + env(safe-area-inset-bottom))` }}
         >
-          {(tab === 'today' || tab === 'log') && (
+          {(tab === 'today' || tab === 'log' || tab === 'chat') && (
             <TodayScreen
               describe={describe}
               onDescribed={() => setDescribe(null)}
               logOpen={tab === 'log'}
+              chatOpen={tab === 'chat'}
               typeNow={tapped}
               onLog={openLog}
-              onBackFromLog={back}
+              onChat={openChat}
+              onBack={back}
               onLogged={() => setOpen(['today'])}
               onOpenSearch={() => openTab('search')}
               onOpenSettings={() => openTab('settings')}
@@ -215,11 +221,11 @@ function Screens({ settings }: { settings: Settings }) {
               }}
             />
           )}
-          {tab === 'foods' && <MyFoodsScreen onBack={back} />}
+          {tab === 'foods' && <MyFoodsScreen />}
           {tab === 'settings' && <SettingsScreen onBack={back} page={settingsPage} onPage={setSettingsPage} />}
           {tab === 'coach' && <CoachScreen view={coachView} onView={setCoachView} onBack={back} />}
         </main>
-        {!desktop && !onTop && <TabBar active={tab} onChange={openTab} />}
+        {!desktop && (!onTop || tab === 'log') && <TabBar active={tab} onChange={openTab} onLog={openLog} />}
         {clientsOpen && <ClientsScreen onClose={() => setClientsOpen(false)} />}
         {nutrientsOpen && <NutrientsScreen onClose={() => setNutrientsOpen(false)} />}
         <FastWatcher />

@@ -126,7 +126,7 @@ export default function SettingsScreen({ onBack, page, onPage }: { onBack: () =>
   const [choosing, setChoosing] = useState(false)
   const fasting = fastingSettings(s)
   const firstOwner = !!device?.token && device.family?.id === 'legacy' && !!device.family.isOwner
-  const onLog = s.uiMode === 'chat'
+  const onChat = s.uiMode === 'chat'
 
   const pages: Record<SettingsPage, ReactNode> = {
     family: <FamilyCard />,
@@ -280,7 +280,7 @@ export default function SettingsScreen({ onBack, page, onPage }: { onBack: () =>
               <Row tone="green" icon={<BoltIcon />} title="Learn my habits" detail={learning ? 'Learns your usual amounts and foods, on this device' : 'Off. What it learned is kept'} right={<Switch on={learning} label="Learn my habits" onChange={() => update({ learning: !learning })} />} />
             </Group>
             <Group>
-              <Row tone="blue" icon={<HomeIcon />} title="Open the app on" detail={onLog ? 'Log food' : 'Today'} onClick={() => setChoosing(true)} />
+              <Row tone="blue" icon={<HomeIcon />} title="Open the app on" detail={onChat ? 'Chat' : 'Today'} onClick={() => setChoosing(true)} />
               {isApp() && <Row tone="pink" icon={<HeartIcon filled />} title="Health Connect" detail={device?.health ? 'Connected' : 'Not connected'} onClick={() => onPage('health')} />}
               {device?.token && <Row tone="teal" icon={<BackupIcon />} title="Backups" detail={trouble ? <><TroubleDot className="mr-1.5" />Needs a look</> : 'Every night'} onClick={() => onPage('backups')} />}
               <Row tone="yellow" icon={<DownloadIcon />} title="Your data" detail={s.lastBackupAt ? `Last copy ${longDate(s.lastBackupAt)}` : 'No copy downloaded yet'} onClick={() => onPage('data')} />
@@ -296,10 +296,10 @@ export default function SettingsScreen({ onBack, page, onPage }: { onBack: () =>
             {(
               [
                 ['classic', 'Today', 'Your day so far'],
-                ['chat', 'Log food', 'Ready to type or talk'],
+                ['chat', 'Chat', 'Ready to type or talk'],
               ] as const
             ).map(([mode, name, detail]) => {
-              const on = onLog === (mode === 'chat')
+              const on = onChat === (mode === 'chat')
               return (
                 <li key={mode}>
                   <button

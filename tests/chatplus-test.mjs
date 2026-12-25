@@ -127,7 +127,7 @@ check('desktop: nothing runs off the side', await ev('document.documentElement.s
 await send('Emulation.setDeviceMetricsOverride', PHONE); await wait(400)
 await put('food-log-profile-test', 'settings', [{ id: 'main', calories: 2000, protein: 150, carbs: 200, fat: 60, uiMode: 'classic' }])
 await send('Page.navigate', { url: 'http://localhost:4179/' }); await wait(1800)
-await click('Log food'); await wait(600)
+await click('Log food'); await wait(300); await click('Chat', false); await wait(600)
 await click('More ways'); await wait(400)
 m = await menu()
 check('opened from Today it has the menu too', m && m.items.length === 7 && m.bottom === m.h, JSON.stringify(m))

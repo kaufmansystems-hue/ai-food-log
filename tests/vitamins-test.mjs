@@ -135,7 +135,7 @@ await send('Page.navigate', { url: 'http://localhost:4179/?chat' }); await wait(
 await click('Back'); await click('More options'); await wait(300); await click('Vitamins and pills'); await wait(600)
 check('the three dots on Today open it too', (await screen()).includes('Often low'))
 await shot('07-chat-phone')
-await click('Close vitamins and minerals'); await wait(300); await click('Log food')
+await click('Close vitamins and minerals'); await wait(300); await click('Log food'); await click('Chat', false)
 const tell = async (words) => { await ev(`(()=>{const i=document.querySelector('textarea[aria-label], input[aria-label="Message"]');const p=i.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,${JSON.stringify(words)});i.dispatchEvent(new Event('input',{bubbles:true}));i.closest('form')?.requestSubmit()})()`); await wait(900) }
 await tell('I took my iron pill')
 check('the chat marks one pill by name', (await text()).includes('Marked as taken today: Iron.'), (await text()).slice(-500))

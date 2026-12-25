@@ -169,10 +169,11 @@ const active = () => ev(`document.querySelector('[aria-current=page]')?.getAttri
 // ---- 1. Screen
 await click('Ways to log')
 let t = await text()
-check('Write a list opens from Log food', t.includes('Log food') && (await ev(`!!${area}`)), t.slice(0, 80))
-check('all parts there', ['Speak', 'Photo', 'Barcode', 'Check it', 'More ways', 'Scan a label', 'Recipe from a link', 'Find a food', 'Type just the numbers', 'Your usuals'].every((x) => t.includes(x)), t)
+check('Log food opens with its box', t.includes('Log food') && (await ev(`!!${area}`)), t.slice(0, 80))
+check('all parts there', ['Speak', 'Photo', 'Barcode', 'Check it', 'More ways', 'Scan a label', 'Recipe from a link', 'Find a food', 'Type just the numbers', 'Your usuals', 'Chat'].every((x) => t.includes(x)), t)
+check('every way to log shows without scrolling', await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Type just the numbers'));return b.getBoundingClientRect().bottom<=document.querySelector('nav').getBoundingClientRect().top})()`))
 await audit('log screen')
-await click('Back'); await click('Back'); check('Back twice returns to Today', (await active()) === 'Today')
+await click('Back'); check('Back returns to Today', (await active()) === 'Today')
 await click('Ways to log')
 
 // ---- Typing, review, length limit
@@ -190,12 +191,13 @@ check('a meal photo opens the check first, with the photo, and saves nothing yet
 await click('✓ Log all foods'); await wait(500)
 check('meal photo goes to Today', (await active()) === 'Today' && (await text()).includes('Plate of food'), (await text()).slice(0, 200))
 await click('Ways to log'); await click('Scan'); await wait(400); check('Scan opens scanner', (await buttons()).includes('Close scanner')); await click('Close scanner')
+await click('Ways to log'); await click('Scan a barcode'); await wait(400); check('the scanner from the small button in the box covers the tabs', await ev(`(()=>{const r=document.querySelector('nav').getBoundingClientRect();return !document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('nav')})()`)); await click('Close scanner')
 await audit('usuals'); const n0 = (await dump()).entries.length
 await click('Log Oatmeal'); await wait(350); t = await text()
 check('usual logs, shows Today with Undo', (await dump()).entries.length === n0 + 1 && (await active()) === 'Today' && (await buttons()).includes('Undo'))
 await click('Undo'); await wait(300); check('Undo works from there', (await dump()).entries.length === n0)
 await click('Ways to log'); await click('Food search', false); check('Find a food opens the search', await ev(`!!document.querySelector('input[aria-label="Search for a food"]')`)); await click('Today')
-await click('Previous day'); await click('Log food'); check('warns when logging to another day', (await text()).includes('This will be logged to')); await click('Back'); await ev(`[...document.querySelectorAll('header button')].find(b=>b.innerText==='Today').click()`); await wait(200)
+await click('Previous day'); await click('Log food'); check('warns when logging to another day', (await text()).includes('This will be logged to')); check('and the chat, which only logs to today, is not offered', !/(^| \| )Chat/.test(await buttons())); await click('Back'); await ev(`[...document.querySelectorAll('header button')].find(b=>b.innerText==='Today').click()`); await wait(200)
 
 // ---- 2. Two-photo label
 await click('Ways to log'); await click('Nutrition label', false); await audit('label empty')

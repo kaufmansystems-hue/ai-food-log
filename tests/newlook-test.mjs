@@ -63,7 +63,7 @@ const FAINT = `(()=>{
 /** Buttons whose tap area (with the extra room index.css gives small ones) is under 44px. */
 const SMALL = `[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return false;const a=getComputedStyle(b,'::after');const h=Math.max(r.height,a.content!=='none'?parseFloat(a.height)||0:0),w=Math.max(r.width,a.content!=='none'?parseFloat(a.width)||0:0);return h<43.5||w<43.5}).map(b=>(b.getAttribute('aria-label')||b.innerText).slice(0,30))`
 const WIDE = `[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||r.right<=innerWidth+1)return false;for(let p=e.parentElement;p;p=p.parentElement){if(/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)&&p.getBoundingClientRect().right<=innerWidth+1)return false}return true}).slice(0,3).map(e=>e.tagName+' '+(e.innerText||'').slice(0,25))`
-const MAIN = (label) => `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===${JSON.stringify(label)});if(!b)return 'missing';const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&b.contains(e)?'ok':'hidden '+Math.round(r.top)+'-'+Math.round(r.bottom)})()`
+const MAIN = (label) => `(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()===${JSON.stringify(label)});if(!b)return 'missing';const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&b.contains(e)?'ok':'hidden '+Math.round(r.top)+'-'+Math.round(r.bottom)})()`
 
 /** A fast running for this many hours, taken away again before the next screen. */
 const fastFor = async (hours) => { await put('food-log-profile-test', 'fasting', [{ id: 'live', kind: 'fast', start: Date.now() - hours * 36e5, goalHours: 24, type: '24' }]); await send('Page.reload'); await wait(1200) }
@@ -72,16 +72,16 @@ const SCREENS = [
   ['today', async () => {}, 'Log food'],
   ['today-open', async () => { await click('Breakfast, show foods') }, 'Log food'],
   ['today-menu', async () => { await click('More options') }],
-  ['log', async () => { await click('Log food') }, 'Log it'],
-  ['log-menu', async () => { await click('Log food'); await click('More ways') }],
-  ['log-usuals', async () => { await click('Log food'); await click('Your usuals') }],
-  ['log-ways', async () => { await click('Log food'); await click('More ways'); await click('Write a list and check it') }],
+  ['log', async () => { await click('Log food') }],
+  ['chat', async () => { await click('Log food'); await click('Chat', false) }, 'Log it'],
+  ['chat-menu', async () => { await click('Log food'); await click('Chat', false); await click('More ways') }],
+  ['chat-usuals', async () => { await click('Log food'); await click('Chat', false); await click('Your usuals') }],
   ['fasting', async () => { await click('Fasting') }, 'fast'],
   ['fasting-plans', async () => { await click('Fasting'); await click('Plans') }],
   ['fasting-guide', async () => { await click('Fasting'); await click('Guide') }],
   ['progress', async () => { await click('Progress') }, 'Log weight'],
   ['weigh', async () => { await click('Progress'); await click('Log weight') }],
-  ['foods', async () => { await click('More options'); await click('My foods, meals and recipes') }],
+  ['foods', async () => { await click('My foods') }],
   ['search', async () => { await click('More options'); await click('Find a food') }],
   ['vitamins', async () => { await click('More options'); await click('Vitamins and pills') }],
   ['settings', async () => { await click('Settings') }],
@@ -143,9 +143,11 @@ check('a setting opens on its own page', (await title()) === 'Daily targets', aw
 await back(); check('Back goes from a setting to Settings', (await title()) === 'Settings', await title())
 await back(); check('and from Settings to Today', (await title()) === 'Today', await title())
 await click('Log food'); await wait(300); check('Log food opens on top', (await title()) === 'Log food', await title())
+await click('Chat', false); await wait(300); check('Chat opens from there', (await title()) === 'Chat', await title())
 await click('More ways'); await wait(200); await back()
-check('Back closes the menu first', (await title()) === 'Log food' && !(await ev(`!!document.querySelector('[role=menu], [role=menuitem]')`)), await title())
-await back(); check('and then goes to Today', (await title()) === 'Today', await title())
+check('Back closes the menu first', (await title()) === 'Chat' && !(await ev(`!!document.querySelector('[role=menu], [role=menuitem]')`)), await title())
+await back(); check('then the chat goes back to Log food', (await title()) === 'Log food', await title())
+await back(); check('and then to Today', (await title()) === 'Today', await title())
 await click('Progress'); await wait(400); await back()
 check('Back from another tab goes to Today', (await title()) === 'Today', await title())
 finish()

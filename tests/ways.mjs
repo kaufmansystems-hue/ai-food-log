@@ -1,5 +1,5 @@
 // Where things live in the app, for every test's click(). When a button isn't on the screen, this goes to where it is:
-// Search and My foods are under the three dots, one-tap foods and the typed list are in Log food, and each setting
+// Search is under the three dots, one-tap foods, the typed list and the chat are in Log food, and each setting
 // has its own page. A test still has to find the real button at the end of it.
 import { readFileSync } from 'node:fs'
 
@@ -15,11 +15,8 @@ export const OPEN_MEALS = `try{if(localStorage.getItem('food-log-meals-open')===
 const RENAMED = {
   'Shared secret': 'App password',
   'Close chat': 'Back',
-  'Open chat': 'Log food',
 }
 const HOME = {
-  'My Foods': 'My foods, meals and recipes',
-  Foods: 'My foods, meals and recipes',
   Search: 'Find a food',
   Select: 'Select foods',
   Eaten: 'Show eaten, not left',
@@ -51,16 +48,17 @@ export function makeWays(ev) {
     // From another day's food, stay on that day.
     if (!(await here('Log food'))) await home()
     await press('Log food')
-    if (await here('More ways')) { await press('More ways'); await press('Write a list and check it') }
   }
   /** Goes to where `name` is and presses it. False when it isn't anywhere known. */
   const walk = async (name, exact = true) => {
     if (RENAMED[name] && (await press(RENAMED[name]))) return true
     if (name === 'Today') { await home(); return !(await here('Log it')) }
+    if (name === 'Open chat') { await ways(); return press('Chat', false) }
+    if (name === 'My Foods' || name === 'Foods') { await home(); return press('My foods') }
     if (name === 'Ways to log') { await ways(); return true }
     if (name === 'Settings' || name === 'Fasting' || name === 'Progress' || name === 'Log food') { await home(); return press(name) }
-    // On a computer, My foods and Find a food are in the side panel.
-    if (HOME[name] && (await ev(`!!document.querySelector('aside')`))) { const side = { Search: 'Find a food', 'My Foods': 'My foods', Foods: 'My foods' }[name]; if (side && (await press(side))) return true }
+    // On a computer, Find a food is in the side panel.
+    if (HOME[name] && (await ev(`!!document.querySelector('aside')`))) { const side = { Search: 'Find a food' }[name]; if (side && (await press(side))) return true }
     if (HOME[name]) { await home(); return (await press('More options')) && press(HOME[name]) }
     // Drinks and electrolytes are one tap in, on Fasting.
     if (/^(Log (Water|Sparkling water|Black coffee|Tea|Bone broth)|Electrolytes: )/.test(name) && (await press('Drinks and salt', false))) return press(name)

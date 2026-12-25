@@ -10,7 +10,6 @@ import AccountButton from './AccountButton.tsx'
 import Sheet from './Sheet.tsx'
 import { openCoach } from '../services/coachNav.ts'
 import { openNutrients } from '../services/micros.ts'
-import { openScreen } from '../services/screens.ts'
 import UsualsManage from './UsualsManage.tsx'
 import UsualsGrid from './UsualsGrid.tsx'
 import EntryList from './EntryList.tsx'
@@ -37,9 +36,9 @@ import SelectionBar from './SelectionBar.tsx'
 import { FastingCard, FatShareLine, TimesYouAte } from './FastingToday.tsx'
 import { CoachTargetLine, CoachToday, useCoachToday, LogWeightSheet } from './Coach.tsx'
 import { ClientsSwitch, CoachSetLine, CoachedRow, PlannedMeals } from './HealthCoach.tsx'
-import { BigButton, Button, LinkButton, MainAction, ScreenHeader, SectionTitle, inputClass, labelClass } from './ui.tsx'
+import { Button, LinkButton, ScreenHeader, SectionTitle, inputClass, labelClass } from './ui.tsx'
 import { useDesktop } from '../services/desktop.ts'
-import { CalculateIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, ListIcon, PillIcon, PlusIcon, SaveMealIcon, ScaleIcon, SearchIcon, SelectIcon, SwapIcon } from './icons.tsx'
+import { CalculateIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, PillIcon, SaveMealIcon, ScaleIcon, SearchIcon, SelectIcon, SwapIcon } from './icons.tsx'
 import { Toast, WaitToast, useToast } from './Toast.tsx'
 import { useFoodSearch } from './useFoodSearch.ts'
 import { useReview } from './useReview.ts'
@@ -89,9 +88,12 @@ const dayButton = 'flex size-12 items-center justify-center rounded-full text-in
 interface Props {
   /** The Log screen is open on top of Today. */
   logOpen: boolean
-  onBackFromLog: () => void
+  /** The chat is open on top of Today. */
+  chatOpen: boolean
+  onBack: () => void
   onLog: () => void
-  /** Log food was opened with a tap, so the cursor may go straight into its box. */
+  onChat: () => void
+  /** The chat was opened with a tap, so the cursor may go straight into its box. */
   typeNow: boolean
   /** Something was logged, so show it on Today. */
   onLogged: () => void
@@ -103,7 +105,7 @@ interface Props {
   onDescribed?: () => void
 }
 
-export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, onLogged, onOpenSearch, onOpenSettings, onOpenFasting, describe, onDescribed }: Props) {
+export default function TodayScreen({ logOpen, chatOpen, typeNow, onLog, onChat, onBack, onLogged, onOpenSearch, onOpenSettings, onOpenFasting, describe, onDescribed }: Props) {
   const [date, setDate] = useState(todayStr())
   const [sheet, setSheet] = useState<Open>(null)
   const [query, setQuery] = useState('')
@@ -113,12 +115,6 @@ export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, on
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
   /** Foods ticked on Today, to change several at once; null when not selecting. */
   const [selected, setSelected] = useState<Set<string> | null>(null)
-
-  /** More ways to log, opened from Log food. */
-  const [waysOpen, setWaysOpen] = useState(false)
-  useEffect(() => {
-    if (!logOpen) setWaysOpen(false)
-  }, [logOpen])
 
   const entries = useLiveQuery(() => entriesForDate(date), [date]) ?? []
   const settings = useLiveQuery(getSettings) ?? DEFAULT_SETTINGS
@@ -261,7 +257,6 @@ export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, on
   const canSelect = entries.some((e) => !e.pending)
   const menu: (MenuItem | false)[] = [
     { label: 'Find a food', icon: <SearchIcon />, onPick: onOpenSearch },
-    { label: 'My foods, meals and recipes', icon: <ListIcon />, onPick: () => openScreen('foods') },
     { label: 'Copy yesterday', icon: <CopyIcon />, onPick: () => void copy() },
     canSelect && { label: 'Select foods', icon: <SelectIcon />, onPick: () => setSelected(new Set()) },
     canSelect && { label: 'Save as a meal', icon: <SaveMealIcon />, onPick: () => setSheet({ kind: 'pickMeal' }) },
@@ -284,7 +279,7 @@ export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, on
       {health && <HealthToday health={health} />}
     </div>
   )
-  /** One-tap foods and saved meals: in More ways to log on the phone, beside the day's food on a computer. */
+  /** One-tap foods and saved meals: in Log food on the phone, beside the day's food on a computer. */
   const usuals = (
     <div className="space-y-6">
       <UsualsGrid
@@ -377,33 +372,24 @@ export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, on
         )}
       </div>
 
-      {!desktop && !logOpen && !selected && (
-        <MainAction>
-          <BigButton onClick={onLog}>
-            <PlusIcon />
-            Log food
-          </BigButton>
-        </MainAction>
-      )}
-
-      {logOpen && date === today && !waysOpen && (
+      {chatOpen && (
         <ChatScreen
-          onClose={onBackFromLog}
+          onClose={onBack}
           focusOnOpen={typeNow}
           onUsuals={() => setSheet({ kind: 'usuals' })}
           onSearch={onOpenSearch}
           onRecipe={() => setSheet({ kind: 'recipe' })}
           onQuickAdd={() => setSheet({ kind: 'quick', name: '' })}
-          onWays={() => setWaysOpen(true)}
+          onWays={onLog}
         />
       )}
-      {logOpen && (date !== today || waysOpen) && (
+      {logOpen && (
         <LogScreen
           text={query}
           onTextChange={setQuery}
           otherDay={date === today ? undefined : formatLongDate(date)}
           suggestions={foodSuggestions}
-          onBack={() => (waysOpen ? setWaysOpen(false) : onBackFromLog())}
+          onBack={onBack}
           onSubmit={(t) => void submitText(t)}
           onPhoto={() => photoInput.current?.click()}
           onScan={() => setSheet({ kind: 'scanner' })}
@@ -411,6 +397,7 @@ export default function TodayScreen({ logOpen, typeNow, onLog, onBackFromLog, on
           onLabel={() => setSheet({ kind: 'label' })}
           onRecipe={() => setSheet({ kind: 'recipe' })}
           onSearch={onOpenSearch}
+          onChat={date === today ? onChat : undefined}
           onQuickAdd={() => {
             setSheet({ kind: 'quick', name: query.trim() })
             setQuery('')

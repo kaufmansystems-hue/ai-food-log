@@ -61,7 +61,7 @@ export default function EntryList({ entries, onEdit, onDelete, onSaveMeal, onAdd
   const empty = MEALS.filter((m) => !entries.some((e) => e.meal === m))
   return (
     <div className="space-y-2">
-      {!entries.length && <p className="py-3 text-base text-muted">Nothing logged yet. Tap Log food and say what you ate.</p>}
+      {!entries.length && <p className="py-3 text-base text-muted">Nothing logged yet. Tap Log to add what you ate.</p>}
       {MEALS.map((meal) => {
         const items = entries.filter((e) => e.meal === meal).sort((a, b) => timeOfEntry(a).localeCompare(timeOfEntry(b)))
         if (!items.length) return null

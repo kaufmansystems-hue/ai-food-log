@@ -234,7 +234,7 @@ await click('Remove suggestion Eggs + Toast'); await wait(250); await send('Page
 check('removal survives reload', !(await shortcuts()).includes('Eggs + Toast'))
 await click('Manage your usuals'); await click('Bring back Eggs + Toast'); await wait(250); await click('Bring back Rice'); await wait(250); await click('Close')
 check('bring back works', (await shortcuts()).includes('Eggs + Toast') && (await cards()).length > 0)
-await click('Today'); await click('Log food'); await click('Your usuals'); check('Your usuals in Log food follows suggestions', (await buttons()).includes('Log Toast')); await click('Close'); await click('Back')
+await click('Today'); await click('Log food'); check('Your usuals in Log food follows suggestions', (await buttons()).includes('Log Toast')); await click('Back')
 
 // ---- Switch off
 await click('Settings'); await audit('settings learning on')
