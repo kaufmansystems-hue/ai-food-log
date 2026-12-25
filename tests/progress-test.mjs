@@ -28,7 +28,7 @@ await send('Page.reload'); await wait(1300)
 const week = daily.slice(0, 7).filter((d) => !d.empty)
 const avg = (list, k) => Math.round(list.reduce((s, d) => s + d[k], 0) / list.length)
 
-check('three main tabs: Today, Fasting, Progress', (await ev(`[...document.querySelectorAll('nav button')].map(b=>b.innerText.trim()).join()`)) === 'Today,Fasting,Progress')
+check('the main tabs: Today, Fasting, Log, Progress, My foods', (await ev(`[...document.querySelectorAll('nav button')].map(b=>b.innerText.trim()).join()`)) === 'Today,Fasting,Log,Progress,My foods')
 await click('Progress'); await wait(1200)
 let t = await text()
 check('starts on Week', (await ev(`document.querySelector('[aria-label="Time range"] [aria-pressed=true]').innerText`)) === 'Week')

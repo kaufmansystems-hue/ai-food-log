@@ -47,7 +47,7 @@ try {
 
   // ---------- Part 1: the bottom bar and the Settings gear ----------
   const bar = await ev(`[...document.querySelector('nav').querySelectorAll('button')].map(b=>b.innerText.trim()||b.getAttribute('aria-label'))`)
-  check('the phone bar is Today, Fasting, Progress', JSON.stringify(bar) === JSON.stringify(['Today', 'Fasting', 'Progress']), bar)
+  check('the phone bar is Today, Fasting, Log, Progress, My foods', JSON.stringify(bar) === JSON.stringify(['Today', 'Fasting', 'Log', 'Progress', 'My foods']), bar)
   check('Settings is no longer on the bar', !bar.includes('Settings'))
   await click('Today'); await wait(300)
   check('Today has a gear labeled Settings at the top right', (await ev(`!!document.querySelector('main [aria-label="Settings"]')`)) === true)
